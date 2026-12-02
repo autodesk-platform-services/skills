@@ -149,7 +149,7 @@ Keep the target framework, Revit year, and project style. Then:
 
 ### 5. Convert the code
 
-Shape of the converted entry class:
+Shape of the converted entry class. Startup and the ready-event handler are the same for every model source. Only `Run` changes:
 
 ```csharp
 using System;
@@ -180,23 +180,106 @@ public class WallStatsApp : IExternalDBApplication
         }
     }
 
-    private static bool Run(DesignAutomationData data)
+    // Run(...): one of the three versions below, matching the model source agreed in the audit.
+}
+```
+
+In the samples below:
+- `DoWork(doc, input)` is the add-in's existing logic, moved out of `Execute`.
+- `RunInput` is the input class read from `params.json` with `ReadInput<T>()` (see `references/ui-to-inputs.md`).
+- `ModifiesModel` stands for whether the add-in changes the model. Read-only add-ins, such as exports and reports, skip the save.
+
+**Uploaded file.** The work item downloaded the `.rvt`, and the engine has already opened it as `data.RevitDoc`:
+
+```csharp
+private static bool Run(DesignAutomationData data)
+{
+    Document doc = data.RevitDoc ?? throw new InvalidOperationException("Could not open the input model.");
+    RunInput input = ReadInput<RunInput>();
+
+    bool ok = DoWork(doc, input);
+
+    if (ok && ModifiesModel)
+        doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true });
+    return ok;
+}
+```
+
+**Revit Cloud Model.** Nothing is downloaded. The add-in opens the model in Autodesk Forma by its GUIDs, and syncs or saves it back:
+
+```csharp
+public class RunInput
+{
+    public string Region { get; set; } = ModelPathUtils.CloudRegionUS; // or ModelPathUtils.CloudRegionEMEA
+    public Guid ProjectGuid { get; set; }
+    public Guid ModelGuid { get; set; }
+    // ... the add-in's own inputs
+}
+
+private static bool Run(DesignAutomationData data)
+{
+    RunInput input = ReadInput<RunInput>();
+    // Register custom failure handling here, before opening, if the add-in needs it.
+    ModelPath path = ModelPathUtils.ConvertCloudGUIDsToCloudPath(input.Region, input.ProjectGuid, input.ModelGuid);
+    Document doc = data.RevitApp.OpenDocumentFile(path, new OpenOptions())
+        ?? throw new InvalidOperationException("Could not open the Revit Cloud Model.");
+
+    bool ok = DoWork(doc, input);
+
+    if (ok && ModifiesModel)
+        SaveCloudModel(doc);
+    return ok;
+}
+
+private static void SaveCloudModel(Document doc)
+{
+    if (doc.IsWorkshared)
     {
-        Document doc = data.RevitDoc ?? throw new InvalidOperationException("Could not open the input model.");
-        // ... the add-in's existing logic, taking inputs from params.json and writing outputs to the working directory
-        return true;
+        var sync = new SynchronizeWithCentralOptions();
+        sync.SetRelinquishOptions(new RelinquishOptions(true)); // release everything the job borrowed
+        doc.SynchronizeWithCentral(new TransactWithCentralOptions(), sync);
+    }
+    else
+    {
+        doc.SaveCloudModel();
     }
 }
 ```
 
-- **Move the logic.** Move the body of `Execute` into the logic method, then delete `Execute` and the `IExternalCommand` or `IExternalApplication` class. Ribbon setup code goes too.
-- **Replace UI access.** Replace `commandData.Application.ActiveUIDocument.Document` with `data.RevitDoc`. Replace every interaction with the inputs agreed in the audit, using `references/ui-to-inputs.md`.
+**Both.** One bundle handles both kinds of job. It uses the cloud model when `params.json` has a `modelGuid`, and the uploaded file otherwise. `RunInput` and `SaveCloudModel` are the same as above:
+
+```csharp
+private static bool Run(DesignAutomationData data)
+{
+    RunInput input = ReadInput<RunInput>();
+    bool isCloud = input.ModelGuid != Guid.Empty;
+    Document doc = isCloud
+        ? data.RevitApp.OpenDocumentFile(
+              ModelPathUtils.ConvertCloudGUIDsToCloudPath(input.Region, input.ProjectGuid, input.ModelGuid), new OpenOptions())
+        : data.RevitDoc;
+    if (doc == null)
+        throw new InvalidOperationException("No input model: send an .rvt file or a modelGuid.");
+
+    bool ok = DoWork(doc, input);
+
+    if (ok && ModifiesModel)
+    {
+        if (isCloud) SaveCloudModel(doc);
+        else doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true });
+    }
+    return ok;
+}
+```
+
+- **Move the logic.** Move the body of `Execute` into `DoWork`, then delete `Execute` and the `IExternalCommand` or `IExternalApplication` class. Ribbon setup code goes too.
+- **Replace UI access.** Replace `commandData.Application.ActiveUIDocument.Document` with the `doc` that `Run` passes in. Replace every interaction with the inputs agreed in the audit, using `references/ui-to-inputs.md`.
 - **Fix file paths.** Change every output path to a file name in the working directory (`Path.Combine(Directory.GetCurrentDirectory(), "<name>")`).
-- **Cloud models.** For a Revit Cloud Model source, or for both, follow `references/cloud-models.md`:
-  - **Opening:** open the model with `ConvertCloudGUIDsToCloudPath` and `OpenDocumentFile`, using the region from the input.
-  - **Saving:** sync when `doc.IsWorkshared`, otherwise call `SaveCloudModel()`.
-  - **Both sources:** switch on whether `params.json` has a `modelGuid`.
-- **Saving the model.** For uploaded files: if the add-in changes the model and the result should come back, save it with `doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true })`. Report `result.rvt` as an output. Read-only add-ins, such as exports and reports, don't save the model.
+- **Cloud models.** For a Revit Cloud Model source, or for both, also read `references/cloud-models.md`. It covers:
+  - where the project and model GUIDs come from
+  - region values
+  - the checked-out elements warning
+  - what the work item needs
+- **Saving the model.** For uploaded files, report `result.rvt` as an output. For cloud models, there's no output file: the model is synced or saved in place.
 - **Replace dialogs.** Replace `TaskDialog.Show` with `Console.WriteLine`. If the add-in relies on the user to resolve warnings, or has its own failure handling, read `references/failure-handling.md`.
 - **Keep the rest.** Keep transactions, element logic, and naming exactly as they were. The goal is the same behavior, minus the UI.
 
