@@ -5,7 +5,7 @@ description: >
   Design Automation for Revit, Forge) compatible add-in and lay it out as an app bundle folder.
   Use when porting IExternalCommand/IExternalApplication add-ins to IExternalDBApplication,
   removing RevitAPIUI, adding the DesignAutomationBridge, or building PackageContents.xml for Revit,
-  including add-ins that must open and sync Revit Cloud Models in Autodesk Docs (ACC, BIM 360).
+  including add-ins that must open and sync Revit Cloud Models in Autodesk Forma (ACC, BIM 360).
   Not for registering app bundles, activities, or work items; not for AutoCAD (use acad-dotnet).
 metadata:
   products: "Revit, Design Automation"
@@ -30,7 +30,7 @@ It stops at the folder. Zipping, registering the app bundle, aliases, activities
 - **Working-directory sandbox.** The add-in may only read and write files in the current working directory and its children, and it has no network access. Inputs arrive as files (the model, usually `params.json`), and outputs are files the add-in writes there.
 - **Model source.** A job gets its model in one of two ways:
   - **Uploaded file.** The work item downloads an `.rvt`, the engine opens it as `data.RevitDoc`, and results are saved as files.
-  - **Revit Cloud Model in Autodesk Docs.** Nothing is downloaded. The add-in opens the model by region, project GUID, and model GUID, then syncs or saves it back. This needs the user's three-legged token on the work item.
+  - **Revit Cloud Model in Autodesk Forma.** Nothing is downloaded. The add-in opens the model by region, project GUID, and model GUID, then syncs or saves it back. This needs the user's three-legged token on the work item.
 
   The add-in can support either source, or both. The developer chooses in the audit.
 - **Version lock.** Keep the add-in's Revit year, target framework, and project style exactly as they are. Developers ship the same add-in to desktop users and test it against one Revit version. Changing those is a migration, not a conversion, and isn't this skill's job.
@@ -83,7 +83,7 @@ If the request already contains an explicit go-ahead (for example "go ahead with
 - the audit found blockers
 - the add-in has more than one command
 - an interaction has no obvious input mapping
-- the model source isn't stated and the request mentions Autodesk Docs, ACC, BIM 360, or cloud models
+- the model source isn't stated and the request mentions Autodesk Forma, ACC, BIM 360, or cloud models
 
 Look for:
 
@@ -102,7 +102,7 @@ Map each user interaction to an input using `references/ui-to-inputs.md`. If the
 
 Settle the model source:
 - **Default:** uploaded files.
-- **Cloud mentioned:** if the developer mentions cloud models, Autodesk Docs, ACC, or BIM 360, or the add-in already works with cloud paths, present the three options from `references/cloud-models.md`: uploaded files, Revit Cloud Models, or both.
+- **Cloud mentioned:** if the developer mentions cloud models, Autodesk Forma, ACC, or BIM 360, or the add-in already works with cloud paths, present the three options from `references/cloud-models.md`: uploaded files, Revit Cloud Models, or both.
 
 ```markdown
 ## Audit: <Name> (Revit <year>, <target framework>, <SDK-style | old-style> project)
@@ -274,7 +274,7 @@ Mention that they can test locally with Autodesk's [local debug tool](https://gi
 
 - `references/revit-versions.md`: read in step 1, to detect the year, and in step 4, for the bridge package version and the project-file changes, including the .NET Framework 4.8 path.
 - `references/ui-to-inputs.md`: read in step 3 whenever the add-in collects user input or has more than one command.
-- `references/cloud-models.md`: read in step 3 when the developer mentions cloud models, Autodesk Docs, ACC, or BIM 360, and in step 5 when the source is Revit Cloud Models or both.
+- `references/cloud-models.md`: read in step 3 when the developer mentions cloud models, Autodesk Forma, ACC, or BIM 360, and in step 5 when the source is Revit Cloud Models or both.
 - `references/failure-handling.md`: read in step 5 if the add-in shows `TaskDialog`s, relies on the user to resolve warnings, or has its own failure processor.
 - `assets/PackageContents.xml` and `assets/addin.xml`: templates for step 6 and step 8.
 - Portal docs (fetch them through `aps-docs-portal`):

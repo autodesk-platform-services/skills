@@ -1,6 +1,6 @@
 # Revit Cloud Models
 
-Read this in step 3 when the developer wants the add-in to work on Revit Cloud Models stored in Autodesk Docs (ACC or BIM 360), either only or as well as uploaded files. Then read it again in step 5.
+Read this in step 3 when the developer wants the add-in to work on Revit Cloud Models stored in Autodesk Forma (ACC or BIM 360), either only or as well as uploaded files. Then read it again in step 5.
 
 Sources:
 - [Revit Cloud Model integration](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/revit_specific/revit-cloud-model-integration/), fetched through `aps-docs-portal`
@@ -13,7 +13,7 @@ Ask the developer in the audit which one they need:
 > Where will this add-in get its models on Design Automation?
 >
 > 1. **Uploaded files (default).** Each job downloads an `.rvt` into the working directory, and the add-in saves its result as a file.
-> 2. **Revit Cloud Models.** The add-in opens the model in Autodesk Docs by its project and model GUIDs, and saves or syncs it back there. Jobs need the user's three-legged token.
+> 2. **Revit Cloud Models.** The add-in opens the model in Autodesk Forma by its project and model GUIDs, and saves or syncs it back there. Jobs need the user's three-legged token.
 > 3. **Both.** The add-in opens a cloud model when `params.json` has a `modelGuid`, and uses the uploaded file otherwise. You get one bundle for both kinds of job, at the cost of a little more code.
 
 If the developer has already said which source, don't ask again.

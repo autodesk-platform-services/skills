@@ -74,7 +74,7 @@ The user handed over the how; option 1 is Claude's pick.
 
 - **Model source (added 2026-12-02): the developer decides during the audit.** The options are:
   - uploaded files (default)
-  - Revit Cloud Models in Autodesk Docs, opened with `ConvertCloudGUIDsToCloudPath` and `OpenDocumentFile`, and saved back with `SynchronizeWithCentral` or `SaveCloudModel`; the work item needs `adsk3LeggedToken`
+  - Revit Cloud Models in Autodesk Forma, opened with `ConvertCloudGUIDsToCloudPath` and `OpenDocumentFile`, and saved back with `SynchronizeWithCentral` or `SaveCloudModel`; the work item needs `adsk3LeggedToken`
   - both, chosen per job by whether `params.json` has a `modelGuid`
 
   Details are in `references/cloud-models.md`, based on the Revit Cloud Model integration page and the `aps-revit-rcw-parameters-exchange` sample.
