@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Template for <AppName>.bundle/PackageContents.xml.
+  Replace {{AppName}}, {{Description}}, {{Version}} and {{Year}} (the add-in's Revit year, for example 2026).
+  The Automation service reads only RuntimeRequirements and ComponentEntry.
+-->
+<ApplicationPackage>
+  <Components Description="{{Description}}">
+    <RuntimeRequirements OS="Win64"
+                         Platform="Revit"
+                         SeriesMin="R{{Year}}"
+                         SeriesMax="R{{Year}}" />
+    <ComponentEntry AppName="{{AppName}}"
+                    Version="{{Version}}"
+                    ModuleName="./Contents/{{AppName}}.addin"
+                    AppDescription="{{Description}}"
+                    LoadOnCommandInvocation="False"
+                    LoadOnRevitStartup="True" />
+  </Components>
+</ApplicationPackage>

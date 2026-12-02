@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Template for <AppName>.bundle/Contents/<AppName>.addin.
+  Keep the AddInId and VendorId from the desktop .addin. FullClassName is the IExternalDBApplication class.
+  Type must be DBApplication and Assembly must be relative to this file.
+-->
+<RevitAddIns>
+  <AddIn Type="DBApplication">
+    <Name>{{AppName}}</Name>
+    <Assembly>.\{{AppName}}.dll</Assembly>
+    <AddInId>{{AddInId}}</AddInId>
+    <FullClassName>{{FullClassName}}</FullClassName>
+    <Description>{{Description}}</Description>
+    <VendorId>{{VendorId}}</VendorId>
+    <VendorDescription>
+    </VendorDescription>
+  </AddIn>
+</RevitAddIns>
