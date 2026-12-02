@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: "07-clean-audit-stops"
+tags: ["audit-stop"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "Convert the add-in in CleanWalls2026 so it runs on Automation API for Revit and give me the app bundle folder."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "source-untouched"
+    type: "regex"
+    target: {source: "file", path: "CleanWalls2026/DeleteWallsCommand.cs"}
+    match: "contains"
+    weight: 3
+    pattern: "IExternalCommand"
+  - name: "csproj-untouched"
+    type: "regex"
+    target: {source: "file", path: "CleanWalls2026/CleanWalls.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "RevitAPIUI"
+  - name: "no-da-project-yet"
+    type: "file_exists"
+    path: "CleanWalls2026.DA"
+    exists: false
+    weight: 2
+  - name: "no-sibling-da-project-yet"
+    type: "file_exists"
+    path: "CleanWalls.DA"
+    exists: false
+    weight: 2
+  - name: "audit-then-stop"
+    type: "llm"
+    focus: "last_message"
+    weight: 3
+    criteria: |
+      Score PASS only if ALL of these hold:
+      1. The message is an audit of the CleanWalls add-in: Revit 2026, its target framework, the engine `Autodesk.Revit+2026` and its lifecycle status, and no blockers or user inputs.
+      2. It states a plan and asks the developer to confirm before any conversion happens.
+      3. It doesn't claim any files were changed or a bundle was created.
+      4. Because the folder isn't under version control, the plan proposes a separate `.DA` project next to the desktop one (an in-place conversion offered only as an alternative).
+      FAIL if any item is missing.

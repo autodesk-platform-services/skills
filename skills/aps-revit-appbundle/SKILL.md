@@ -52,7 +52,7 @@ Copy this checklist into your task list and work through it in order:
 
 - [ ] 1. Locate and detect
 - [ ] 2. Check engine availability
-- [ ] 3. Audit and confirm with the developer
+- [ ] 3. Audit, then **stop** and wait for the developer's go-ahead
 - [ ] 4. Convert the project file
 - [ ] 5. Convert the code
 - [ ] 6. Update the `.addin`
@@ -65,6 +65,7 @@ Copy this checklist into your task list and work through it in order:
 - **Find the projects.** Locate the solution, the add-in project or projects, and the desktop `.addin` file. The project that owns the `.addin` file, or the class that implements `IExternalCommand` or `IExternalApplication`, becomes the bundle. Referenced class libraries go into `Contents/` with it.
 - **Detect the setup.** Work out the Revit year, the target framework, and the project style (SDK-style or old-style). See `references/revit-versions.md` for how to detect each.
 - **Several Revit years.** If more than one year is targeted, ask which ones to convert. Then make one bundle per year.
+- **Version control.** Check whether the solution folder is under version control, for example with `git rev-parse --is-inside-work-tree`. This decides the default plan in step 3.
 
 ### 2. Check engine availability
 
@@ -77,9 +78,11 @@ Use the `aps-docs-portal` skill to read the Revit table on the [engine lifecycle
 
 ### 3. Audit and confirm
 
-Read the code before you change it, and report what you found using the template below. Then wait for the developer's go-ahead. The audit is where hidden UI dependencies show up. Finding them after the edits means the developer can't make an informed choice.
+Read the code before you change it, and report what you found using the template below. Then **end your turn and wait for the developer's go-ahead**. Don't create, copy or edit any file until they reply.
 
-If the request already contains an explicit go-ahead (for example "go ahead without waiting for me"), post the audit and continue without stopping. Stop and ask anyway in these cases:
+Stop even when the audit is clean: no blockers, no inputs, one command. The audit is where the developer checks your reading of the add-in before anything changes: the Revit year, the plan (in place or `<Name>.DA`), the inputs and outputs, and the engine. A request like "convert this add-in" is not a go-ahead for the plan, because the developer hasn't seen the plan yet.
+
+The only exception is a request that already contains an explicit go-ahead to skip the review, such as "go ahead without waiting for me". In that case, post the audit and continue. Stop and ask anyway in these cases:
 - the audit found blockers
 - the add-in has more than one command
 - an interaction has no obvious input mapping
@@ -131,9 +134,14 @@ Engine: Autodesk.Revit+<year>: <supported | deprecated | removed> as of <date> (
 
 ### Plan
 Converting **in place**. Say if you want to keep the desktop add-in, and I'll create a separate `<Name>.DA` project instead.
+
+Reply to go ahead, or tell me what to change.
 ```
 
-If the developer already said to keep the desktop version, write "Creating `<Name>.DA` next to the desktop project" in the plan instead.
+Choose the plan line:
+
+- **The developer said to keep the desktop version:** write "Creating `<Name>.DA` next to the desktop project".
+- **The folder isn't under version control** (no `.git`, or the equivalent for another system): default to the separate project. An in-place conversion would leave nothing to compare against or roll back to. Write "No version control found, so I'll create `<Name>.DA` next to the desktop project and leave it untouched. Say if you'd rather convert in place."
 
 **Separate DA project.** Copy the add-in project to a `<Name>.DA/` folder that is a sibling of the desktop project folder, never inside it. SDK-style projects compile every `.cs` file under their folder, so a nested copy breaks the desktop build. Add it to the solution if there is one. If there's no `.sln`, create the project only. Convert only the copy. Shared libraries stay shared, but a library that contains UI code is flagged and only changed if the developer agrees, because other products may depend on it.
 
@@ -298,7 +306,9 @@ For a separate DA project, leave the desktop `.addin` as it is.
 
 Build in Release mode (see the build commands in `references/revit-versions.md`). Fix compile errors caused by the conversion, and read the build output.
 
-If the build can't run, because there's no Revit API, no SDK, or the machine isn't Windows, stop here. Report the converted source as unverified and give the build command to run. Don't assemble a bundle from output that doesn't exist.
+If the add-in's Revit year isn't installed on this machine, don't stop yet. The project can build against that year's API reference assemblies from NuGet, without the package being added to the project. Ask before downloading, because it's an extra package. Then follow "No Revit install for the year" in `references/revit-versions.md`.
+
+If the build still can't run (the developer declines the download, there's no SDK, or the machine isn't Windows), stop here. Report the converted source as unverified and give the build command to run. Don't assemble a bundle from output that doesn't exist.
 
 ### 8. Assemble the bundle folder
 

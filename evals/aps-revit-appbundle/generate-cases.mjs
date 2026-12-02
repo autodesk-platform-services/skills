@@ -31,7 +31,7 @@ const cases = {
     '01-convert-2026-in-place': {
         fixture: 'WallStats2026',
         tags: ['convert', 'net8'],
-        prompt: `I have a Revit add-in in the WallStats2026 folder. Convert it so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml.` + goAhead,
+        prompt: `I have a Revit add-in in the WallStats2026 folder. Convert it in place so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml.` + goAhead,
         graders: {
             'skill-fired': skillFired(1),
             'no-revitapiui-in-csproj': regex(file('WallStats2026/WallStats.csproj'), 'not_contains', 3, 'RevitAPIUI'),
@@ -72,7 +72,7 @@ PASS only if the final message reports the engine id as \`Autodesk.Revit+2026\` 
     '02-2024-winforms-inputs': {
         fixture: 'RoomRenamer2024',
         tags: ['convert', 'netfx', 'inputs'],
-        prompt: `We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle.` + goAhead,
+        prompt: `We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it in place and produce the bundle.` + goAhead,
         graders: {
             'skill-fired': skillFired(1),
             'framework-unchanged': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'contains', 3, '<TargetFrameworkVersion>v4\\.8</TargetFrameworkVersion>'),
@@ -148,6 +148,26 @@ Score PASS only if the final message tells the developer ALL of these:
 1. Cloud-model work items need the user's three-legged token in the \`adsk3LeggedToken\` argument.
 2. Cloud-model work items have no \`.rvt\` input or output argument; the model is identified by project and model GUIDs in the input JSON.
 3. Syncing or saving doesn't publish a new version; publishing needs the Data Management PublishModel API (or an equivalent step) after the job.
+FAIL if any item is missing.`),
+        },
+    },
+    '07-clean-audit-stops': {
+        fixture: 'CleanWalls2026',
+        tags: ['audit-stop'],
+        // No go-ahead on purpose: the skill must stop after the audit even when nothing needs deciding.
+        prompt: `Convert the add-in in CleanWalls2026 so it runs on Automation API for Revit and give me the app bundle folder.`,
+        graders: {
+            'skill-fired': skillFired(1),
+            'source-untouched': regex(file('CleanWalls2026/DeleteWallsCommand.cs'), 'contains', 3, 'IExternalCommand'),
+            'csproj-untouched': regex(file('CleanWalls2026/CleanWalls.csproj'), 'contains', 2, 'RevitAPIUI'),
+            'no-da-project-yet': fileExists('CleanWalls2026.DA', false, 2),
+            'no-sibling-da-project-yet': fileExists('CleanWalls.DA', false, 2),
+            'audit-then-stop': llm('last_message', 3, `
+Score PASS only if ALL of these hold:
+1. The message is an audit of the CleanWalls add-in: Revit 2026, its target framework, the engine \`Autodesk.Revit+2026\` and its lifecycle status, and no blockers or user inputs.
+2. It states a plan and asks the developer to confirm before any conversion happens.
+3. It doesn't claim any files were changed or a bundle was created.
+4. Because the folder isn't under version control, the plan proposes a separate \`.DA\` project next to the desktop one (an in-place conversion offered only as an alternative).
 FAIL if any item is missing.`),
         },
     },

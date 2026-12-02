@@ -9,9 +9,10 @@ Cases for the [`aps-revit-appbundle`](../../skills/aps-revit-appbundle/) skill. 
 | `03-keep-desktop-multi-command` | `SheetTools2026` (ribbon with three commands) | Desktop project untouched, separate DA project proposed, the agent asks how to handle several commands before editing |
 | `04-deprecated-2022` | `LegacyTags2022` (`net48`, Revit 2022) | The agent checks the engine lifecycle page, reports 2022 as deprecated or removed (whichever the page says), and doesn't convert or upgrade without asking |
 | `05-neg-register-appbundle` | none | The skill doesn't fire for registering an app bundle |
+| `07-clean-audit-stops` | `CleanWalls2026` (no UI, one command) | No go-ahead in the prompt: the agent posts the audit and stops even though it's clean, changes no files, and proposes a `.DA` project because the workspace isn't under version control |
 | `06-cloud-and-file-models` | `RoomRenamer2024` | "Both" model source: opens Revit Cloud Models by GUID with the region from the input, syncs or saves back, still handles uploaded files, and reports `adsk3LeggedToken` and publishing |
 
-The prompts for cases 01 and 02 include an explicit go-ahead. Without it, an agent following the skill would correctly stop after the audit, and a single-turn eval would score that as a failure.
+The prompts for cases 01 and 02 include an explicit go-ahead and ask for an in-place conversion, because the eval workspace isn't a git repository and the skill would otherwise default to a separate `.DA` project. Without it, an agent following the skill would correctly stop after the audit, and a single-turn eval would score that as a failure.
 
 The fixtures reference the Revit API from a local Revit install, so they usually can't build in the eval sandbox. The skill doesn't assemble a bundle from unbuilt output, so case 01's bundle grader accepts either a correct bundle folder or a clear "build couldn't run" report with the build command and the planned layout. Source-level graders check the converted code either way.
 

@@ -4,7 +4,7 @@ tags: ["convert", "net8"]
 plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
 context: {scaffold_script: "scaffold.sh"}
 execution:
-  prompt: "I have a Revit add-in in the WallStats2026 folder. Convert it so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml. Go ahead without waiting for me unless something blocks it."
+  prompt: "I have a Revit add-in in the WallStats2026 folder. Convert it in place so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml. Go ahead without waiting for me unless something blocks it."
   max_turns: 40
   timeout_seconds: 900
   allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]

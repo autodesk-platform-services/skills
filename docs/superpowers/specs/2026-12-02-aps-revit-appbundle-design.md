@@ -80,7 +80,13 @@ The user handed over the how; option 1 is Claude's pick.
   Details are in `references/cloud-models.md`, based on the Revit Cloud Model integration page and the `aps-revit-rcw-parameters-exchange` sample.
 - **Never bundle `DesignAutomationBridge.dll`** (added 2026-12-02).
 
+- **Always stop after the audit (added 2026-12-02, after the DeleteWalls manual test).** This holds even when the audit is clean. The only exception is an explicit go-ahead in the request to skip the review.
+
 ## Claude's calls (check these)
+
+- **No version control means a separate `.DA` project by default** (added after the manual test). An in-place conversion stays available on request.
+- **Old-style projects reference the bridge twice:** a `PackageReference` with `ExcludeAssets="runtime"` plus an explicit `HintPath` reference with `Private=False`. That's because `dotnet build` doesn't resolve `PackageReference` in old-style projects.
+- **No Revit install for the year:** after asking, build against `Nice3point.Revit.Api.RevitAPI <year>` reference assemblies through a `RevitInstallDir` property override, without adding the package to the project.
 
 - **In place by default.** The audit report says "converting in place; say if you want to keep the desktop version". The developer's confirmation of the audit covers this, so there's no extra question. A prompt that already says to keep the desktop version goes straight to `<Name>.DA`.
 - **Both framework paths are in scope**, because 2024 is still supported: the .NET Framework 4.8 path (often old-style csproj with `packages.config` or `<Reference>` items) and the .NET 8+ SDK-style path. Each project keeps its existing project style and package format.

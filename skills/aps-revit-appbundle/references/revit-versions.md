@@ -94,16 +94,66 @@ These can be either old-style or SDK-style. Keep whatever the project already us
 
   `Private=False` keeps the bridge DLL out of the output, because the engine provides it.
 
-  If there's no `packages.config` and the project already uses `<PackageReference>`, add a `<PackageReference>` with `ExcludeAssets="runtime"` instead. If it uses neither, prefer `<PackageReference>`: it works in old-style projects with Visual Studio 2017 and later, and it doesn't need a `packages` folder. Say which one you picked in the report.
+  If there's no `packages.config`, use a `<PackageReference>`, **plus** an explicit reference to the DLL in the NuGet cache:
+
+  ```xml
+  <ItemGroup>
+    <PackageReference Include="Autodesk.Forge.DesignAutomation.Revit" Version="2024.0.2" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- dotnet build doesn't turn PackageReference into compile references in old-style projects; this keeps both builds working -->
+    <Reference Include="DesignAutomationBridge">
+      <HintPath>$(NuGetPackageRoot)autodesk.forge.designautomation.revit\2024.0.2\lib\net48\DesignAutomationBridge.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  ```
+
+  Why both are needed:
+  - The `PackageReference` makes restore download the package.
+  - In old-style projects, `PackageReference` assets are resolved by NuGet targets that ship with Visual Studio's MSBuild, not with the .NET SDK. So `dotnet build` restores the package but doesn't reference it, and the build fails on `DesignAutomationFramework`.
+  - The explicit `HintPath` reference fixes that, and is harmless under Visual Studio.
+
+  Keep the year in the package `Version` and in the `HintPath` the same. Say in the report that both references are there on purpose.
 - **Revit references.** Set `<Private>False</Private>` on the `RevitAPI` reference. Remove the `RevitAPIUI`, `System.Windows.Forms`, `PresentationCore`, `PresentationFramework`, `WindowsBase`, and `System.Xaml` references once no code uses them.
 - **Deleted files.** When you delete a UI file such as `PrefixForm.cs`, also remove its `<Compile Include>` item, and any `.resx` or `.Designer.cs` files that belong with it. Old-style projects don't pick files up from the folder automatically, so a stale item breaks the build.
-- **Output and build.** Build output goes to `bin\<Configuration>\`, and there's no `.deps.json`. Build with `msbuild <Name>.csproj /p:Configuration=Release`, or with `dotnet build` if the SDK can handle the project.
+- **Output and build.** Build output goes to `bin\<Configuration>\`, and there's no `.deps.json`. Build with `msbuild <Name>.csproj -restore /p:Configuration=Release` from a Visual Studio developer prompt, or with `dotnet build <Name>.csproj -c Release` if Visual Studio isn't installed. Thanks to the explicit bridge reference above, both work.
 
 **SDK-style `net48` projects:** follow the .NET 8+ steps above, but keep `<TargetFramework>net48</TargetFramework>`.
 
+## No Revit install for the year
+
+The add-in usually references `RevitAPI.dll` through a `HintPath` into `C:\Program Files\Autodesk\Revit <year>\`. When that year isn't installed (a machine may only have a newer Revit), build against reference assemblies from NuGet instead. Don't add a package reference to the project.
+
+1. **Ask first.** It's an extra download, for example: "Revit `<year>` isn't installed here. Can I download the `Nice3point.Revit.Api.RevitAPI` `<year>` reference assemblies just to compile? They won't be added to the project."
+2. **Make the path overridable.** Put the Revit folder in a property with a default, so the project still builds on machines that have Revit:
+
+   ```xml
+   <PropertyGroup>
+     <RevitInstallDir Condition=" '$(RevitInstallDir)' == '' ">C:\Program Files\Autodesk\Revit 2024\</RevitInstallDir>
+   </PropertyGroup>
+   ...
+   <Reference Include="RevitAPI">
+     <HintPath>$(RevitInstallDir)RevitAPI.dll</HintPath>
+     <Private>False</Private>
+   </Reference>
+   ```
+
+3. **Fetch the reference assemblies.** Restore `Nice3point.Revit.Api.RevitAPI` at the latest `<year>.*` version once. A throwaway project in a scratch folder works. Then find `RevitAPI.dll` under `~/.nuget/packages/nice3point.revit.api.revitapi/<version>/ref/<tfm>/`.
+4. **Build with the override.** Point the property at that folder:
+
+   ```powershell
+   dotnet build <Name>.csproj -c Release "-p:RevitInstallDir=<nuget folder>\nice3point.revit.api.revitapi\<version>\ref\net48\\"
+   ```
+
+   The doubled trailing backslash keeps the quoted path from escaping the closing quote.
+5. **Check the result.** The compiled DLL must reference `RevitAPI` with the add-in's year as its major version (for example `24.x` for 2024). Report which package version you built against.
+
+These are reference assemblies for compiling only, and `Private=False` keeps them out of the output. The engine provides the real `RevitAPI.dll` at run time.
+
 ## Build environment problems
 
-If the Revit API can't be found (no Revit install and no API package) or the build can't run on this machine:
+If the Revit API still can't be found (the developer declined the download, or no API package exists for the year), or the build can't run on this machine:
 
 - Don't assemble a bundle from output you haven't built.
 - Report the converted source as unverified, and give the build command to run.

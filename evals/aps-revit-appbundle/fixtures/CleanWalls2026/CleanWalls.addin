@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Clean Walls</Name>
+    <Assembly>CleanWalls.dll</Assembly>
+    <AddInId>6d0f3a28-91c4-4b7e-a2d5-3e8f1c7b9a40</AddInId>
+    <FullClassName>CleanWalls.DeleteWallsCommand</FullClassName>
+    <Text>Delete Walls</Text>
+    <VendorId>ACME</VendorId>
+  </AddIn>
+</RevitAddIns>
