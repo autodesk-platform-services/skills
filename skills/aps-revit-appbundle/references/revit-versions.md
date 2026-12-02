@@ -36,13 +36,13 @@ If several years are present (multi-targeting or one project per year), ask whic
 
 These are SDK-style projects (`<Project Sdk="Microsoft.NET.Sdk">`).
 
-Add the bridge as a package reference:
+Add the bridge as a compile-only package reference. The engine provides `DesignAutomationBridge.dll`, so it must not be copied to the output or the bundle:
 
 ```xml
-<PackageReference Include="Autodesk.Forge.DesignAutomation.Revit" Version="2026.0.0" />
+<PackageReference Include="Autodesk.Forge.DesignAutomation.Revit" Version="2026.0.0" ExcludeAssets="runtime" />
 ```
 
-Keep `RevitAPI` out of the build output:
+Keep `RevitAPI` out of the build output too:
 
 ```xml
 <!-- HintPath reference -->
@@ -55,7 +55,7 @@ Keep `RevitAPI` out of the build output:
 <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2026.*" ExcludeAssets="runtime" />
 ```
 
-Make the build output contain the package DLLs. SDK-style class libraries don't copy NuGet assemblies to `bin` by default:
+Make the build output contain the third-party package DLLs the add-in needs at run time. SDK-style class libraries don't copy NuGet assemblies to `bin` by default:
 
 ```xml
 <PropertyGroup>
@@ -63,12 +63,12 @@ Make the build output contain the package DLLs. SDK-style class libraries don't 
 </PropertyGroup>
 ```
 
-With this on, `ExcludeAssets="runtime"` on Revit API packages matters even more, because otherwise they would land in `bin` too.
+With this on, `ExcludeAssets="runtime"` on the Revit API and bridge packages matters even more, because otherwise they would land in `bin` too.
 
 Other points:
 
 - Remove `<UseWPF>true</UseWPF>` and `<UseWindowsForms>true</UseWindowsForms>` once no UI code is left. Keep the `-windows` target framework, because `RevitAPI` requires it.
-- Build output goes to `bin\<Configuration>\<tfm>\`. Copy `<Name>.dll`, `<Name>.deps.json`, `DesignAutomationBridge.dll`, and any third-party DLLs into `Contents/`.
+- Build output goes to `bin\<Configuration>\<tfm>\`. Copy `<Name>.dll`, `<Name>.deps.json`, and any third-party DLLs into `Contents/`. Never copy `DesignAutomationBridge.dll` or `RevitAPI*.dll`, even if they show up in `bin`.
 - To build: `dotnet build -c Release`.
 
 ## .NET Framework 4.8 projects (Revit 2024 and earlier)
@@ -88,10 +88,13 @@ These can be either old-style or SDK-style. Keep whatever the project already us
   ```xml
   <Reference Include="DesignAutomationBridge">
     <HintPath>..\packages\Autodesk.Forge.DesignAutomation.Revit.2024.0.2\lib\net48\DesignAutomationBridge.dll</HintPath>
+    <Private>False</Private>
   </Reference>
   ```
 
-  If there's no `packages.config` and the project already uses `<PackageReference>`, add a `<PackageReference>` instead. If it uses neither, prefer `<PackageReference>`: it works in old-style projects with Visual Studio 2017 and later, and it doesn't need a `packages` folder. Say which one you picked in the report.
+  `Private=False` keeps the bridge DLL out of the output, because the engine provides it.
+
+  If there's no `packages.config` and the project already uses `<PackageReference>`, add a `<PackageReference>` with `ExcludeAssets="runtime"` instead. If it uses neither, prefer `<PackageReference>`: it works in old-style projects with Visual Studio 2017 and later, and it doesn't need a `packages` folder. Say which one you picked in the report.
 - **Revit references.** Set `<Private>False</Private>` on the `RevitAPI` reference. Remove the `RevitAPIUI`, `System.Windows.Forms`, `PresentationCore`, `PresentationFramework`, `WindowsBase`, and `System.Xaml` references once no code uses them.
 - **Deleted files.** When you delete a UI file such as `PrefixForm.cs`, also remove its `<Compile Include>` item, and any `.resx` or `.Designer.cs` files that belong with it. Old-style projects don't pick files up from the folder automatically, so a stale item breaks the build.
 - **Output and build.** Build output goes to `bin\<Configuration>\`, and there's no `.deps.json`. Build with `msbuild <Name>.csproj /p:Configuration=Release`, or with `dotnet build` if the SDK can handle the project.

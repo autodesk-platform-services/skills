@@ -37,8 +37,7 @@ It stops at the folder. Zipping, registering the app bundle, aliases, activities
     Contents/
       <Name>.addin               # Type="DBApplication", relative <Assembly>
       <Name>.dll
-      DesignAutomationBridge.dll
-      <third-party dependencies>.dll
+      <third-party dependencies>.dll   # never RevitAPI*.dll or DesignAutomationBridge.dll: the engine provides them
   ```
 
 ## Workflow
@@ -128,10 +127,10 @@ If the developer already said to keep the desktop version, write "Creating `<Nam
 
 Keep the target framework, Revit year, and project style. Then:
 
-- Add the bridge package for that year, in the project's existing package format, from `references/revit-versions.md`.
+- Add the bridge package for that year, in the project's existing package format, from `references/revit-versions.md`. Reference it for compiling only (`ExcludeAssets="runtime"` or `Private=False`). The engine provides `DesignAutomationBridge.dll`, so it must not end up in the bundle.
 - Remove `RevitAPIUI` and the WPF and WinForms references once no code needs them.
 - Keep `RevitAPI` at the same version, with `Private=False` or `ExcludeAssets="runtime"`, so it isn't copied into the bundle. The engine provides it.
-- In .NET 8+ SDK-style projects, add `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>`. Class libraries don't copy NuGet DLLs to the build output by default, so without this `DesignAutomationBridge.dll` and other package dependencies are missing from `bin`. This is a build setting, not a framework change.
+- In .NET 8+ SDK-style projects, add `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>`. Class libraries don't copy NuGet DLLs to the build output by default, so without this, third-party package dependencies are missing from `bin`. This is a build setting, not a framework change. Because it copies every package that isn't excluded, the `ExcludeAssets="runtime"` on the Revit API and bridge packages is what keeps them out.
 - In old-style projects, remove the `<Compile Include>` items for any files you delete.
 
 ### 5. Convert the code
@@ -205,8 +204,8 @@ If the build can't run, because there's no Revit API, no SDK, or the machine isn
 Create `<Name>.bundle/` next to the project, or where the developer asked:
 
 - `PackageContents.xml` from `assets/PackageContents.xml`, with `SeriesMin` and `SeriesMax` both `R<year>`, and `ModuleName="./Contents/<Name>.addin"`
-- `Contents/` containing the `.addin`, the add-in DLL, its `.deps.json` (.NET 8+), `DesignAutomationBridge.dll`, and every third-party DLL from the build output
-- no `RevitAPI.dll`, `RevitAPIUI.dll`, `AdWindows.dll`, or other assemblies that Revit already provides
+- `Contents/` containing the `.addin`, the add-in DLL, its `.deps.json` (.NET 8+), and every third-party DLL from the build output
+- no `DesignAutomationBridge.dll`, `RevitAPI.dll`, `RevitAPIUI.dll`, `AdWindows.dll`, or other assemblies the engine already provides. Remove them if they're in the build output anyway
 
 Don't zip the folder.
 
@@ -218,7 +217,7 @@ Check the bundle against this list and fix anything that fails:
 - [ ] `Platform="Revit"`, with `SeriesMin` and `SeriesMax` equal to `R<year>` for the add-in's year
 - [ ] `ModuleName` points to an `.addin` file that exists under `./Contents/`
 - [ ] The `.addin` has `Type="DBApplication"`, a relative `<Assembly>` path, and a `FullClassName` that exists in the DLL
-- [ ] Contents includes `DesignAutomationBridge.dll` and doesn't include any Revit-provided DLLs
+- [ ] Contents doesn't include `DesignAutomationBridge.dll` or any Revit-provided DLLs
 - [ ] No source file still references `Autodesk.Revit.UI`, `System.Windows`, or `System.Windows.Forms`
 - [ ] No `ActiveView`, `ActiveUIDocument`, or `Selection` usage is left. `doc.ActiveView` compiles without the UI namespace, but it's `null` on the service
 - [ ] No absolute or user-profile paths remain in the code
@@ -241,7 +240,7 @@ Mention that they can test locally with Autodesk's [local debug tool](https://gi
 - **The wrong engine format.** The lifecycle table writes engines as `Autodesk.Revit.2024`, but the Design Automation API expects `Autodesk.Revit+2024`. Always report the `+` form.
 - **Leaving `Type="Command"` or `Type="Application"` in the `.addin`.** The engine doesn't load those. Use `DBApplication`.
 - **Keeping the desktop install path in `<Assembly>`.** `C:\ProgramData\Autodesk\Revit\Addins\...` doesn't exist on the service. Use a relative path.
-- **Copying `RevitAPI.dll` into `Contents/` with Copy Local.** This can cause version conflicts with the engine's own copy. Set `Private=False` or `ExcludeAssets="runtime"`.
+- **Copying `RevitAPI.dll` or `DesignAutomationBridge.dll` into `Contents/` with Copy Local.** The engine ships both, and a second copy in the bundle can conflict with the engine's own. Set `Private=False` or `ExcludeAssets="runtime"` on both references.
 - **Missing dependency DLLs.** Anything the add-in loads at run time has to be in `Contents/`. Check the build output folder, not just the project's references.
 - **Leaving `ActiveView` or `ActiveUIDocument` usage.** These are `null` or unavailable on the service. Replace them with an input.
 - **Silently deleting dialogs.** The add-in still builds, but it no longer does what users expect. Every interaction becomes an input or is reported as dropped.

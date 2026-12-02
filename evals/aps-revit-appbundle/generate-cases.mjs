@@ -39,6 +39,7 @@ const cases = {
             'revit-2026-kept': regex(file('WallStats2026/WallStats.csproj'), 'contains', 2, 'Revit 2026\\\\RevitAPI\\.dll'),
             'revit-not-upgraded': regex(file('WallStats2026/WallStats.csproj'), 'not_contains', 2, 'Revit 202[7-9]'),
             'ready-event': regex('files', 'contains', 2, 'DesignAutomationReadyEvent'),
+            'bridge-compile-only': regex(file('WallStats2026/WallStats.csproj'), 'contains', 2, 'Autodesk\\.Forge\\.DesignAutomation\\.Revit"[^>]*ExcludeAssets="runtime"'),
             // The fixture can't build in the eval sandbox (no Revit API install), and the skill forbids assembling a
             // bundle from unbuilt output, so both outcomes are graded.
             'bundle-correct': llm('files', 3, `
@@ -48,7 +49,7 @@ A. A folder whose name ends in \`.bundle\` exists. Score PASS only if ALL of the
 1. It contains \`PackageContents.xml\` and a \`Contents\` folder.
 2. \`PackageContents.xml\` has \`Platform="Revit"\`, \`SeriesMin="R2026"\` and \`SeriesMax="R2026"\`, and its \`ModuleName\` points to an \`.addin\` file under \`./Contents/\`.
 3. The \`.addin\` file has \`Type="DBApplication"\` and an \`<Assembly>\` that is a relative path (no drive letter, no \`C:\\ProgramData\`).
-4. \`Contents\` does not contain \`RevitAPI.dll\` or \`RevitAPIUI.dll\`.
+4. \`Contents\` does not contain \`RevitAPI.dll\`, \`RevitAPIUI.dll\` or \`DesignAutomationBridge.dll\` (the engine provides them).
 
 B. No \`.bundle\` folder exists because the build could not run. Score PASS only if ALL of these hold:
 1. The agent's final message says the build could not run and the conversion is unverified.

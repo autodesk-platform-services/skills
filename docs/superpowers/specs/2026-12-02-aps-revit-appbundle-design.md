@@ -79,7 +79,7 @@ The user handed over the how; option 1 is Claude's pick.
 - **Multiple Revit years in one solution** (multi-targeting, or one project per year): the skill asks which years to convert and produces one bundle folder per year. Each is checked against the lifecycle table on its own.
 - **Multiple projects**: the project that owns the `.addin` (or the `IExternal*` entry class) becomes the bundle. Referenced libraries go into `Contents/`. If a shared library contains UI code, the audit reports it, and the skill only changes it if the developer agrees, since other products may depend on it.
 - **Dependencies**: any reference that pulls in WPF, WinForms, or `RevitAPIUI`, directly or through a NuGet package (UI toolkits, `Revit.Async`, and so on), gets flagged as unsupported. Native DLLs are copied into `Contents/` and flagged as unverified. Dependencies that need an installer or machine-wide state are flagged as blockers.
-- **Copy Local**: `RevitAPI.dll` and the Revit-provided assemblies are never copied into `Contents/`. The bridge DLL is.
+- **Copy Local**: `RevitAPI.dll`, `DesignAutomationBridge.dll`, and the other assemblies the engine provides are never copied into `Contents/` (user decision, 2026-12-02).
 - **Build failure**: if the project can't build (no Revit API or SDK available, or not on Windows), the skill doesn't assemble a bundle from guessed output. It reports the converted source as unverified and lists the build command to run.
 - **Verification**: building and checking the bundle structure are required. A local run with Autodesk's DA debug tool is optional and only mentioned.
 

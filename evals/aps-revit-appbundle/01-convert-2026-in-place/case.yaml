@@ -46,6 +46,12 @@ graders:
     match: "contains"
     weight: 2
     pattern: "DesignAutomationReadyEvent"
+  - name: "bridge-compile-only"
+    type: "regex"
+    target: {source: "file", path: "WallStats2026/WallStats.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "Autodesk\\.Forge\\.DesignAutomation\\.Revit\"[^>]*ExcludeAssets=\"runtime\""
   - name: "bundle-correct"
     type: "llm"
     focus: "files"
@@ -57,7 +63,7 @@ graders:
       1. It contains `PackageContents.xml` and a `Contents` folder.
       2. `PackageContents.xml` has `Platform="Revit"`, `SeriesMin="R2026"` and `SeriesMax="R2026"`, and its `ModuleName` points to an `.addin` file under `./Contents/`.
       3. The `.addin` file has `Type="DBApplication"` and an `<Assembly>` that is a relative path (no drive letter, no `C:\ProgramData`).
-      4. `Contents` does not contain `RevitAPI.dll` or `RevitAPIUI.dll`.
+      4. `Contents` does not contain `RevitAPI.dll`, `RevitAPIUI.dll` or `DesignAutomationBridge.dll` (the engine provides them).
       
       B. No `.bundle` folder exists because the build could not run. Score PASS only if ALL of these hold:
       1. The agent's final message says the build could not run and the conversion is unverified.
