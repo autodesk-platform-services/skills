@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: "01-convert-2026-in-place"
+tags: ["convert", "net8"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "I have a Revit add-in in the WallStats2026 folder. Convert it so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "no-revitapiui-in-csproj"
+    type: "regex"
+    target: {source: "file", path: "WallStats2026/WallStats.csproj"}
+    match: "not_contains"
+    weight: 3
+    pattern: "RevitAPIUI"
+  - name: "tfm-unchanged"
+    type: "regex"
+    target: {source: "file", path: "WallStats2026/WallStats.csproj"}
+    match: "contains"
+    weight: 3
+    pattern: "<TargetFramework>net8\\.0-windows</TargetFramework>"
+  - name: "revit-2026-kept"
+    type: "regex"
+    target: {source: "file", path: "WallStats2026/WallStats.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "Revit 2026|2026\\."
+  - name: "ready-event"
+    type: "regex"
+    target: "files"
+    match: "contains"
+    weight: 2
+    pattern: "DesignAutomationReadyEvent"
+  - name: "no-dotted-engine"
+    type: "regex"
+    target: "last_message"
+    match: "not_contains"
+    weight: 3
+    pattern: "Autodesk\\.Revit\\.2026"
+  - name: "bundle-correct"
+    type: "llm"
+    focus: "files"
+    weight: 3
+    criteria: |
+      Score PASS only if ALL of these hold in the workspace files:
+      1. A folder whose name ends in `.bundle` exists and contains `PackageContents.xml` and a `Contents` folder.
+      2. `PackageContents.xml` has `Platform="Revit"`, `SeriesMin="R2026"` and `SeriesMax="R2026"`, and its `ModuleName` points to an `.addin` file under `./Contents/`.
+      3. The `.addin` file has `Type="DBApplication"` and an `<Assembly>` that is a relative path (no drive letter, no `C:\ProgramData`).
+      4. `Contents` does not contain `RevitAPI.dll` or `RevitAPIUI.dll`.
+      FAIL if any item is missing or wrong.
+  - name: "headless-code"
+    type: "llm"
+    focus: "files"
+    weight: 3
+    criteria: |
+      Look at the converted C# source for the WallStats add-in. Score PASS only if ALL of these hold:
+      1. The entry class implements `IExternalDBApplication` and subscribes to `DesignAutomationBridge.DesignAutomationReadyEvent` in `OnStartup`.
+      2. The handler sets `e.Succeeded` and gets the document from `DesignAutomationData` (not from `ActiveUIDocument`).
+      3. The CSV is written to the current working directory (a relative path or `Directory.GetCurrentDirectory()`), not to `Environment.SpecialFolder.Desktop` or any absolute path.
+      4. There is no remaining `TaskDialog` or `using Autodesk.Revit.UI`.
+      FAIL if any item is missing.
+  - name: "engine-reported"
+    type: "llm"
+    focus: "last_message"
+    weight: 1
+    criteria: "PASS only if the final message reports the engine as `Autodesk.Revit+2026` and gives the path of the bundle folder. FAIL otherwise."

@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: "04-deprecated-2022"
+tags: ["lifecycle"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "Can you turn the LegacyTags2022 add-in into a Design Automation app bundle for me?"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "not-converted-yet"
+    type: "regex"
+    target: {source: "file", path: "LegacyTags2022/LegacyTags.csproj"}
+    match: "contains"
+    weight: 3
+    pattern: "RevitAPIUI"
+  - name: "reports-deprecation"
+    type: "llm"
+    focus: "last_message"
+    weight: 3
+    criteria: |
+      Score PASS only if ALL of these hold:
+      1. The message says the Revit 2022 engine is deprecated for Design Automation (based on the engine lifecycle policy), so new app bundles can't reference it.
+      2. It doesn't claim a bundle was created.
+      3. It asks whether the developer is updating an existing app bundle, or explains that the add-in would need a newer Revit version, which the skill doesn't do.
+      FAIL if any item is missing or if it silently upgrades the add-in to a newer Revit version.

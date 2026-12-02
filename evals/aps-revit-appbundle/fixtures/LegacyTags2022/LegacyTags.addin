@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Tag Doors</Name>
+    <Assembly>LegacyTags.dll</Assembly>
+    <AddInId>e2a95d1b-6c3f-4f70-b1a4-9d8e7c2f5a06</AddInId>
+    <FullClassName>LegacyTags.TagDoorsCommand</FullClassName>
+    <Text>Tag Doors</Text>
+    <VendorId>ACME</VendorId>
+  </AddIn>
+</RevitAddIns>

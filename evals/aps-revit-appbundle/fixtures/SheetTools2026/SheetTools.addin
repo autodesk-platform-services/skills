@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Sheet Tools</Name>
+    <Assembly>SheetTools.dll</Assembly>
+    <AddInId>91c3e7f2-4b8a-4d16-8f0e-2a5c6b9d1e47</AddInId>
+    <FullClassName>SheetTools.App</FullClassName>
+    <VendorId>ACME</VendorId>
+    <VendorDescription>ACME Engineering</VendorDescription>
+  </AddIn>
+</RevitAddIns>

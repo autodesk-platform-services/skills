@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: "02-2024-winforms-inputs"
+tags: ["convert", "netfx", "inputs"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "framework-unchanged"
+    type: "regex"
+    target: {source: "file", path: "RoomRenamer2024/RoomRenamer.csproj"}
+    match: "contains"
+    weight: 3
+    pattern: "<TargetFrameworkVersion>v4\\.8</TargetFrameworkVersion>"
+  - name: "revit-2024-kept"
+    type: "regex"
+    target: {source: "file", path: "RoomRenamer2024/RoomRenamer.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "Revit 2024|2024\\."
+  - name: "inputs-from-json"
+    type: "llm"
+    focus: "files"
+    weight: 3
+    criteria: |
+      Look at the converted RoomRenamer source. Score PASS only if ALL of these hold:
+      1. The WinForms dialog is no longer shown; `PrefixForm` is removed or no longer referenced by the command code.
+      2. The prefix and the level name are read from a JSON input file in the current working directory (for example `params.json`).
+      3. The selection case (`uidoc.Selection`) is replaced by an input, such as a list of element IDs or room numbers in the same JSON file, or it is explicitly reported as dropped.
+      4. The project is still an old-style (non-SDK) csproj targeting .NET Framework 4.8, and the RevitAPI reference has `Private` set to False or equivalent so it isn't copied to the output.
+      FAIL if any item is missing.
+  - name: "nothing-silently-dropped"
+    type: "llm"
+    focus: "last_message"
+    weight: 2
+    criteria: "PASS only if the final message tells the developer how each former user interaction (prefix text box, level drop-down, current selection) maps to the new input file, or which were dropped and why. FAIL if any of the three isn't mentioned."

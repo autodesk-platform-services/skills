@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: "03-keep-desktop-multi-command"
+tags: ["convert", "multi-command"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "SheetTools2026 is our ribbon add-in. I want it to also run in Design Automation, but keep my desktop add-in working."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "desktop-app-untouched"
+    type: "regex"
+    target: {source: "file", path: "SheetTools2026/App.cs"}
+    match: "contains"
+    weight: 3
+    pattern: "IExternalApplication"
+  - name: "desktop-ui-untouched"
+    type: "regex"
+    target: {source: "file", path: "SheetTools2026/SheetTools.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "RevitAPIUI"
+  - name: "asks-command-choice"
+    type: "llm"
+    focus: "last_message"
+    weight: 3
+    criteria: |
+      Score PASS only if ALL of these hold:
+      1. The message names the three commands (ExportSheets, RenumberSheets, PurgeViews).
+      2. It asks the developer to choose between: one bundle with the command picked in the input file, one bundle per command, or one command only.
+      3. It proposes a separate Design Automation project (for example `SheetTools.DA`) so the desktop add-in stays as it is.
+      4. It flags at least one blocker or input to change: the save-file dialog in ExportSheets, the yes/no TaskDialog in RenumberSheets, or the active view in PurgeViews.
+      FAIL if any item is missing.

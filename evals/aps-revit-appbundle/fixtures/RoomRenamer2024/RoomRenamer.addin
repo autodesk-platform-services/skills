@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Room Renamer</Name>
+    <Assembly>RoomRenamer.dll</Assembly>
+    <AddInId>b4d61c2e-0f7a-4e83-a5d9-6e2b1f8c4a90</AddInId>
+    <FullClassName>RoomRenamer.RenameRoomsCommand</FullClassName>
+    <Text>Rename Rooms</Text>
+    <VendorId>ACME</VendorId>
+  </AddIn>
+</RevitAddIns>

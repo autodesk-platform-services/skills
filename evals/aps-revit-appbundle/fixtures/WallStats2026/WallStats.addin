@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>Wall Stats</Name>
+    <Assembly>C:\ProgramData\Autodesk\Revit\Addins\2026\WallStats\WallStats.dll</Assembly>
+    <AddInId>3f2c8a61-5d4e-4b7a-9c1e-8a2f6d0b7e13</AddInId>
+    <FullClassName>WallStats.WallStatsCommand</FullClassName>
+    <Text>Wall Stats</Text>
+    <VendorId>ACME</VendorId>
+    <VendorDescription>ACME Engineering</VendorDescription>
+  </AddIn>
+</RevitAddIns>
