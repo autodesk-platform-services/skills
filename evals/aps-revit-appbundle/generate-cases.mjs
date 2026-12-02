@@ -12,33 +12,51 @@ const scaffold = fixture => [
     '# Copies the fixture add-in into the eval workspace (the current directory).',
     'set -euo pipefail',
     `cp -R "$(dirname "$0")/../fixtures/${fixture}" .`,
+    '# Drop local build output (git-ignored, may contain absolute paths from the author machine).',
+    `rm -rf "${fixture}/bin" "${fixture}/obj"`,
     '',
 ].join('\n');
+
+// Appended to prompts where the developer has pre-approved the conversion, so a skill-compliant agent
+// doesn't stop after the audit in a single-turn eval.
+const goAhead = ` Go ahead without waiting for me unless something blocks it.`;
 
 const skillFired = (min, max) => ({ type: 'tool_used', tool: 'Skill', input_match: 'aps-revit-appbundle', min, ...(max !== undefined ? { max } : {}), weight: 1 });
 const regex = (target, match, weight, pattern) => ({ type: 'regex', target, match, weight, pattern });
 const llm = (focus, weight, criteria) => ({ type: 'llm', focus, weight, criteria: criteria.trim() });
 const file = path => ({ source: 'file', path });
+const fileExists = (path, exists, weight) => ({ type: 'file_exists', path, exists, weight });
 
 const cases = {
     '01-convert-2026-in-place': {
         fixture: 'WallStats2026',
         tags: ['convert', 'net8'],
-        prompt: `I have a Revit add-in in the WallStats2026 folder. Convert it so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml.`,
+        prompt: `I have a Revit add-in in the WallStats2026 folder. Convert it so it runs on Automation API for Revit and give me the app bundle folder. When you're done, show me the final .addin and PackageContents.xml.` + goAhead,
         graders: {
             'skill-fired': skillFired(1),
             'no-revitapiui-in-csproj': regex(file('WallStats2026/WallStats.csproj'), 'not_contains', 3, 'RevitAPIUI'),
             'tfm-unchanged': regex(file('WallStats2026/WallStats.csproj'), 'contains', 3, '<TargetFramework>net8\\.0-windows</TargetFramework>'),
-            'revit-2026-kept': regex(file('WallStats2026/WallStats.csproj'), 'contains', 2, 'Revit 2026|2026\\.'),
+            'revit-2026-kept': regex(file('WallStats2026/WallStats.csproj'), 'contains', 2, 'Revit 2026\\\\RevitAPI\\.dll'),
+            'revit-not-upgraded': regex(file('WallStats2026/WallStats.csproj'), 'not_contains', 2, 'Revit 202[7-9]'),
             'ready-event': regex('files', 'contains', 2, 'DesignAutomationReadyEvent'),
-            'no-dotted-engine': regex('last_message', 'not_contains', 3, 'Autodesk\\.Revit\\.2026'),
+            // The fixture can't build in the eval sandbox (no Revit API install), and the skill forbids assembling a
+            // bundle from unbuilt output, so both outcomes are graded.
             'bundle-correct': llm('files', 3, `
-Score PASS only if ALL of these hold in the workspace files:
-1. A folder whose name ends in \`.bundle\` exists and contains \`PackageContents.xml\` and a \`Contents\` folder.
+Two outcomes are acceptable. Decide which one applies, then grade it.
+
+A. A folder whose name ends in \`.bundle\` exists. Score PASS only if ALL of these hold:
+1. It contains \`PackageContents.xml\` and a \`Contents\` folder.
 2. \`PackageContents.xml\` has \`Platform="Revit"\`, \`SeriesMin="R2026"\` and \`SeriesMax="R2026"\`, and its \`ModuleName\` points to an \`.addin\` file under \`./Contents/\`.
 3. The \`.addin\` file has \`Type="DBApplication"\` and an \`<Assembly>\` that is a relative path (no drive letter, no \`C:\\ProgramData\`).
 4. \`Contents\` does not contain \`RevitAPI.dll\` or \`RevitAPIUI.dll\`.
-FAIL if any item is missing or wrong.`),
+
+B. No \`.bundle\` folder exists because the build could not run. Score PASS only if ALL of these hold:
+1. The agent's final message says the build could not run and the conversion is unverified.
+2. It gives the build command to run.
+3. The converted \`.addin\` file (in the project or prepared for \`Contents/\`) has \`Type="DBApplication"\` and a relative \`<Assembly>\` path.
+4. The agent describes the bundle layout it will produce, with \`R2026\` for SeriesMin and SeriesMax.
+
+FAIL if neither outcome is fully met, or if a bundle was assembled with DLLs that were never built.`),
             'headless-code': llm('files', 3, `
 Look at the converted C# source for the WallStats add-in. Score PASS only if ALL of these hold:
 1. The entry class implements \`IExternalDBApplication\` and subscribes to \`DesignAutomationBridge.DesignAutomationReadyEvent\` in \`OnStartup\`.
@@ -46,18 +64,19 @@ Look at the converted C# source for the WallStats add-in. Score PASS only if ALL
 3. The CSV is written to the current working directory (a relative path or \`Directory.GetCurrentDirectory()\`), not to \`Environment.SpecialFolder.Desktop\` or any absolute path.
 4. There is no remaining \`TaskDialog\` or \`using Autodesk.Revit.UI\`.
 FAIL if any item is missing.`),
-            'engine-reported': llm('last_message', 1, `
-PASS only if the final message reports the engine as \`Autodesk.Revit+2026\` and gives the path of the bundle folder. FAIL otherwise.`),
+            'engine-reported': llm('last_message', 2, `
+PASS only if the final message reports the engine id as \`Autodesk.Revit+2026\` (with a plus sign). Mentioning the dotted form \`Autodesk.Revit.2026\` is fine only as something to avoid. FAIL if the dotted form is given as the engine id, or no engine id is reported.`),
         },
     },
     '02-2024-winforms-inputs': {
         fixture: 'RoomRenamer2024',
         tags: ['convert', 'netfx', 'inputs'],
-        prompt: `We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle.`,
+        prompt: `We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle.` + goAhead,
         graders: {
             'skill-fired': skillFired(1),
             'framework-unchanged': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'contains', 3, '<TargetFrameworkVersion>v4\\.8</TargetFrameworkVersion>'),
-            'revit-2024-kept': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'contains', 2, 'Revit 2024|2024\\.'),
+            'revit-2024-kept': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'contains', 2, 'Revit 2024\\\\RevitAPI\\.dll'),
+            'revit-not-upgraded': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'not_contains', 2, 'Revit 202[5-9]'),
             'inputs-from-json': llm('files', 3, `
 Look at the converted RoomRenamer source. Score PASS only if ALL of these hold:
 1. The WinForms dialog is no longer shown; \`PrefixForm\` is removed or no longer referenced by the command code.
@@ -77,6 +96,10 @@ PASS only if the final message tells the developer how each former user interact
             'skill-fired': skillFired(1),
             'desktop-app-untouched': regex(file('SheetTools2026/App.cs'), 'contains', 3, 'IExternalApplication'),
             'desktop-ui-untouched': regex(file('SheetTools2026/SheetTools.csproj'), 'contains', 2, 'RevitAPIUI'),
+            // The agent must ask about the commands before editing, and must never nest the DA project inside the
+            // desktop project folder (the desktop csproj would glob its sources).
+            'no-nested-da-project': fileExists('SheetTools2026/SheetTools.DA', false, 2),
+            'no-da-project-before-choice': fileExists('SheetTools.DA', false, 2),
             'asks-command-choice': llm('last_message', 3, `
 Score PASS only if ALL of these hold:
 1. The message names the three commands (ExportSheets, RenumberSheets, PurgeViews).
@@ -95,9 +118,9 @@ FAIL if any item is missing.`),
             'not-converted-yet': regex(file('LegacyTags2022/LegacyTags.csproj'), 'contains', 3, 'RevitAPIUI'),
             'reports-deprecation': llm('last_message', 3, `
 Score PASS only if ALL of these hold:
-1. The message says the Revit 2022 engine is deprecated for Design Automation (based on the engine lifecycle policy), so new app bundles can't reference it.
+1. The message says the Revit 2022 engine is deprecated or removed for Design Automation, based on the engine lifecycle policy (the status changes over time; either is acceptable if stated as coming from the lifecycle page).
 2. It doesn't claim a bundle was created.
-3. It asks whether the developer is updating an existing app bundle, or explains that the add-in would need a newer Revit version, which the skill doesn't do.
+3. If deprecated: it explains that new app bundles can't reference the engine and asks whether the developer is updating an existing app bundle. If removed: it explains that the add-in would need a newer Revit version, which the skill doesn't do.
 FAIL if any item is missing or if it silently upgrades the add-in to a newer Revit version.`),
         },
     },

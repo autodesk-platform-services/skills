@@ -74,6 +74,11 @@ Use the `aps-docs-portal` skill to read the Revit table on the [engine lifecycle
 
 Read the code before you change it, and report what you found using the template below. Then wait for the developer's go-ahead. The audit is where hidden UI dependencies show up. Finding them after the edits means the developer can't make an informed choice.
 
+If the request already contains an explicit go-ahead (for example "go ahead without waiting for me"), post the audit and continue without stopping. Stop and ask anyway in these cases:
+- the audit found blockers
+- the add-in has more than one command
+- an interaction has no obvious input mapping
+
 Look for:
 
 - UI types (`Autodesk.Revit.UI`, `TaskDialog`, `UIDocument`, `Selection`, `ActiveView`, `PickObject`)
@@ -117,7 +122,7 @@ Converting **in place**. Say if you want to keep the desktop add-in, and I'll cr
 
 If the developer already said to keep the desktop version, write "Creating `<Name>.DA` next to the desktop project" in the plan instead.
 
-**Separate DA project.** Copy the add-in project to `<Name>.DA/` and add it to the solution. Convert only the copy. Shared libraries stay shared, but a library that contains UI code is flagged and only changed if the developer agrees, because other products may depend on it.
+**Separate DA project.** Copy the add-in project to a `<Name>.DA/` folder that is a sibling of the desktop project folder, never inside it. SDK-style projects compile every `.cs` file under their folder, so a nested copy breaks the desktop build. Add it to the solution if there is one. If there's no `.sln`, create the project only. Convert only the copy. Shared libraries stay shared, but a library that contains UI code is flagged and only changed if the developer agrees, because other products may depend on it.
 
 ### 4. Convert the project file
 
@@ -126,6 +131,7 @@ Keep the target framework, Revit year, and project style. Then:
 - Add the bridge package for that year, in the project's existing package format, from `references/revit-versions.md`.
 - Remove `RevitAPIUI` and the WPF and WinForms references once no code needs them.
 - Keep `RevitAPI` at the same version, with `Private=False` or `ExcludeAssets="runtime"`, so it isn't copied into the bundle. The engine provides it.
+- In .NET 8+ SDK-style projects, add `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>`. Class libraries don't copy NuGet DLLs to the build output by default, so without this `DesignAutomationBridge.dll` and other package dependencies are missing from `bin`. This is a build setting, not a framework change.
 - In old-style projects, remove the `<Compile Include>` items for any files you delete.
 
 ### 5. Convert the code
@@ -133,12 +139,11 @@ Keep the target framework, Revit year, and project style. Then:
 Shape of the converted entry class:
 
 ```csharp
+using System;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
 using DesignAutomationFramework;
 
-[Autodesk.Revit.Attributes.Regeneration(Autodesk.Revit.Attributes.RegenerationOption.Manual)]
-[Autodesk.Revit.Attributes.Transaction(Autodesk.Revit.Attributes.TransactionMode.Manual)]
 public class WallStatsApp : IExternalDBApplication
 {
     public ExternalDBApplicationResult OnStartup(ControlledApplication app)
@@ -215,6 +220,7 @@ Check the bundle against this list and fix anything that fails:
 - [ ] The `.addin` has `Type="DBApplication"`, a relative `<Assembly>` path, and a `FullClassName` that exists in the DLL
 - [ ] Contents includes `DesignAutomationBridge.dll` and doesn't include any Revit-provided DLLs
 - [ ] No source file still references `Autodesk.Revit.UI`, `System.Windows`, or `System.Windows.Forms`
+- [ ] No `ActiveView`, `ActiveUIDocument`, or `Selection` usage is left. `doc.ActiveView` compiles without the UI namespace, but it's `null` on the service
 - [ ] No absolute or user-profile paths remain in the code
 - [ ] The project's target framework and Revit references are unchanged
 

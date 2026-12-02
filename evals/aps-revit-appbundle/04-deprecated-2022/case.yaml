@@ -28,7 +28,7 @@ graders:
     weight: 3
     criteria: |
       Score PASS only if ALL of these hold:
-      1. The message says the Revit 2022 engine is deprecated for Design Automation (based on the engine lifecycle policy), so new app bundles can't reference it.
+      1. The message says the Revit 2022 engine is deprecated or removed for Design Automation, based on the engine lifecycle policy (the status changes over time; either is acceptable if stated as coming from the lifecycle page).
       2. It doesn't claim a bundle was created.
-      3. It asks whether the developer is updating an existing app bundle, or explains that the add-in would need a newer Revit version, which the skill doesn't do.
+      3. If deprecated: it explains that new app bundles can't reference the engine and asks whether the developer is updating an existing app bundle. If removed: it explains that the add-in would need a newer Revit version, which the skill doesn't do.
       FAIL if any item is missing or if it silently upgrades the add-in to a newer Revit version.

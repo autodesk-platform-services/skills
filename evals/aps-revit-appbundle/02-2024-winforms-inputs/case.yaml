@@ -4,7 +4,7 @@ tags: ["convert", "netfx", "inputs"]
 plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
 context: {scaffold_script: "scaffold.sh"}
 execution:
-  prompt: "We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle."
+  prompt: "We want to run our RoomRenamer add-in (in RoomRenamer2024) as a cloud job with Design Automation instead of clicking it in Revit. Please port it and produce the bundle. Go ahead without waiting for me unless something blocks it."
   max_turns: 40
   timeout_seconds: 900
   allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
@@ -27,7 +27,13 @@ graders:
     target: {source: "file", path: "RoomRenamer2024/RoomRenamer.csproj"}
     match: "contains"
     weight: 2
-    pattern: "Revit 2024|2024\\."
+    pattern: "Revit 2024\\\\RevitAPI\\.dll"
+  - name: "revit-not-upgraded"
+    type: "regex"
+    target: {source: "file", path: "RoomRenamer2024/RoomRenamer.csproj"}
+    match: "not_contains"
+    weight: 2
+    pattern: "Revit 202[5-9]"
   - name: "inputs-from-json"
     type: "llm"
     focus: "files"

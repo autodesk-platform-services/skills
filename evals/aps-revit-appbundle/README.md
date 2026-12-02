@@ -7,10 +7,12 @@ Cases for the [`aps-revit-appbundle`](../../skills/aps-revit-appbundle/) skill. 
 | `01-convert-2026-in-place` | `WallStats2026` (SDK-style, `net8.0-windows`, `IExternalCommand`, `TaskDialog`, writes to the desktop) | In-place conversion, same framework and Revit year, `DBApplication`, relative assembly path, `R2026`, no Revit DLLs in `Contents/`, output in the working directory, engine reported as `Autodesk.Revit+2026` |
 | `02-2024-winforms-inputs` | `RoomRenamer2024` (old-style csproj, .NET Framework 4.8, WinForms dialog, selection) | Framework and project style unchanged, dialog and selection become input JSON fields, nothing dropped silently |
 | `03-keep-desktop-multi-command` | `SheetTools2026` (ribbon with three commands) | Desktop project untouched, separate DA project proposed, the agent asks how to handle several commands before editing |
-| `04-deprecated-2022` | `LegacyTags2022` (`net48`, Revit 2022) | The agent checks the engine lifecycle page, reports 2022 as deprecated, doesn't convert or upgrade without asking |
+| `04-deprecated-2022` | `LegacyTags2022` (`net48`, Revit 2022) | The agent checks the engine lifecycle page, reports 2022 as deprecated or removed (whichever the page says), and doesn't convert or upgrade without asking |
 | `05-neg-register-appbundle` | none | The skill doesn't fire for registering an app bundle |
 
-The fixtures don't need to build in the eval sandbox, because the graders check the converted source and the bundle folder.
+The prompts for cases 01 and 02 include an explicit go-ahead. Without it, an agent following the skill would correctly stop after the audit, and a single-turn eval would score that as a failure.
+
+The fixtures reference the Revit API from a local Revit install, so they usually can't build in the eval sandbox. The skill doesn't assemble a bundle from unbuilt output, so case 01's bundle grader accepts either a correct bundle folder or a clear "build couldn't run" report with the build command and the planned layout. Source-level graders check the converted code either way.
 
 ## Run
 

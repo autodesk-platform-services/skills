@@ -55,6 +55,16 @@ Keep `RevitAPI` out of the build output:
 <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2026.*" ExcludeAssets="runtime" />
 ```
 
+Make the build output contain the package DLLs. SDK-style class libraries don't copy NuGet assemblies to `bin` by default:
+
+```xml
+<PropertyGroup>
+  <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+</PropertyGroup>
+```
+
+With this on, `ExcludeAssets="runtime"` on Revit API packages matters even more, because otherwise they would land in `bin` too.
+
 Other points:
 
 - Remove `<UseWPF>true</UseWPF>` and `<UseWindowsForms>true</UseWindowsForms>` once no UI code is left. Keep the `-windows` target framework, because `RevitAPI` requires it.

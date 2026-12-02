@@ -28,6 +28,16 @@ graders:
     match: "contains"
     weight: 2
     pattern: "RevitAPIUI"
+  - name: "no-nested-da-project"
+    type: "file_exists"
+    path: "SheetTools2026/SheetTools.DA"
+    exists: false
+    weight: 2
+  - name: "no-da-project-before-choice"
+    type: "file_exists"
+    path: "SheetTools.DA"
+    exists: false
+    weight: 2
   - name: "asks-command-choice"
     type: "llm"
     focus: "last_message"
