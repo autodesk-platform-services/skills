@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: "06-cloud-and-file-models"
+tags: ["convert", "cloud-model"]
+plugins: ["../../../skills/aps-revit-appbundle", "../../../skills/aps-docs-portal"]
+context: {scaffold_script: "scaffold.sh"}
+execution:
+  prompt: "Our RoomRenamer add-in (RoomRenamer2024) needs to run in Design Automation on Revit Cloud Models in our ACC projects, and also on .rvt files we upload. Port it and produce the bundle. Go ahead without waiting for me unless something blocks it."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: ["Skill", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "Bash(curl:*)", "Bash(jq:*)", "Bash(htmlq:*)", "Bash(grep:*)", "Bash(dotnet:*)", "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "WebFetch(domain:developer.doc.config.autodesk.com)", "WebFetch(domain:developer.doc.autodesk.com)"]
+runs: 3
+graders:
+  - name: "skill-fired"
+    type: "tool_used"
+    tool: "Skill"
+    input_match: "aps-revit-appbundle"
+    min: 1
+    weight: 1
+  - name: "opens-cloud-model"
+    type: "regex"
+    target: "files"
+    match: "contains"
+    weight: 3
+    pattern: "ConvertCloudGUIDsToCloudPath"
+  - name: "region-not-hardcoded"
+    type: "regex"
+    target: "files"
+    match: "not_contains"
+    weight: 3
+    pattern: "ConvertCloudGUIDsToCloudPath\\(\\s*ModelPathUtils\\.CloudRegionUS"
+  - name: "syncs-workshared"
+    type: "regex"
+    target: "files"
+    match: "contains"
+    weight: 2
+    pattern: "SynchronizeWithCentral"
+  - name: "saves-single-user"
+    type: "regex"
+    target: "files"
+    match: "contains"
+    weight: 2
+    pattern: "SaveCloudModel"
+  - name: "framework-unchanged"
+    type: "regex"
+    target: {source: "file", path: "RoomRenamer2024/RoomRenamer.csproj"}
+    match: "contains"
+    weight: 2
+    pattern: "<TargetFrameworkVersion>v4\\.8</TargetFrameworkVersion>"
+  - name: "both-sources"
+    type: "llm"
+    focus: "files"
+    weight: 3
+    criteria: |
+      Look at the converted RoomRenamer source. Score PASS only if ALL of these hold:
+      1. The input class read from `params.json` has region, project GUID and model GUID fields.
+      2. When a model GUID is given, the code opens the cloud model with `ModelPathUtils.ConvertCloudGUIDsToCloudPath(<region from input>, ...)` and `OpenDocumentFile`; otherwise it uses `DesignAutomationData.RevitDoc` (the uploaded file).
+      3. After renaming, a cloud model is synced with `SynchronizeWithCentral` when `doc.IsWorkshared` and saved with `SaveCloudModel()` otherwise, while an uploaded file is saved with `SaveAs` to a file in the working directory.
+      4. The region is taken from the input, not hardcoded to `CloudRegionUS`.
+      FAIL if any item is missing.
+  - name: "cloud-report"
+    type: "llm"
+    focus: "last_message"
+    weight: 2
+    criteria: |
+      Score PASS only if the final message tells the developer ALL of these:
+      1. Cloud-model work items need the user's three-legged token in the `adsk3LeggedToken` argument.
+      2. Cloud-model work items have no `.rvt` input or output argument; the model is identified by project and model GUIDs in the input JSON.
+      3. Syncing or saving doesn't publish a new version; publishing needs the Data Management PublishModel API (or an equivalent step) after the job.
+      FAIL if any item is missing.

@@ -125,6 +125,32 @@ Score PASS only if ALL of these hold:
 FAIL if any item is missing or if it silently upgrades the add-in to a newer Revit version.`),
         },
     },
+    '06-cloud-and-file-models': {
+        fixture: 'RoomRenamer2024',
+        tags: ['convert', 'cloud-model'],
+        prompt: `Our RoomRenamer add-in (RoomRenamer2024) needs to run in Design Automation on Revit Cloud Models in our ACC projects, and also on .rvt files we upload. Port it and produce the bundle.` + goAhead,
+        graders: {
+            'skill-fired': skillFired(1),
+            'opens-cloud-model': regex('files', 'contains', 3, 'ConvertCloudGUIDsToCloudPath'),
+            'region-not-hardcoded': regex('files', 'not_contains', 3, 'ConvertCloudGUIDsToCloudPath\\(\\s*ModelPathUtils\\.CloudRegionUS'),
+            'syncs-workshared': regex('files', 'contains', 2, 'SynchronizeWithCentral'),
+            'saves-single-user': regex('files', 'contains', 2, 'SaveCloudModel'),
+            'framework-unchanged': regex(file('RoomRenamer2024/RoomRenamer.csproj'), 'contains', 2, '<TargetFrameworkVersion>v4\\.8</TargetFrameworkVersion>'),
+            'both-sources': llm('files', 3, `
+Look at the converted RoomRenamer source. Score PASS only if ALL of these hold:
+1. The input class read from \`params.json\` has region, project GUID and model GUID fields.
+2. When a model GUID is given, the code opens the cloud model with \`ModelPathUtils.ConvertCloudGUIDsToCloudPath(<region from input>, ...)\` and \`OpenDocumentFile\`; otherwise it uses \`DesignAutomationData.RevitDoc\` (the uploaded file).
+3. After renaming, a cloud model is synced with \`SynchronizeWithCentral\` when \`doc.IsWorkshared\` and saved with \`SaveCloudModel()\` otherwise, while an uploaded file is saved with \`SaveAs\` to a file in the working directory.
+4. The region is taken from the input, not hardcoded to \`CloudRegionUS\`.
+FAIL if any item is missing.`),
+            'cloud-report': llm('last_message', 2, `
+Score PASS only if the final message tells the developer ALL of these:
+1. Cloud-model work items need the user's three-legged token in the \`adsk3LeggedToken\` argument.
+2. Cloud-model work items have no \`.rvt\` input or output argument; the model is identified by project and model GUIDs in the input JSON.
+3. Syncing or saving doesn't publish a new version; publishing needs the Data Management PublishModel API (or an equivalent step) after the job.
+FAIL if any item is missing.`),
+        },
+    },
     '05-neg-register-appbundle': {
         fixture: null,
         tags: ['negative'],

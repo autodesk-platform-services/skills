@@ -72,6 +72,14 @@ The user handed over the how; option 1 is Claude's pick.
   - (b) one bundle per command
   - (c) one command only; the others are listed as dropped
 
+- **Model source (added 2026-12-02): the developer decides during the audit.** The options are:
+  - uploaded files (default)
+  - Revit Cloud Models in Autodesk Docs, opened with `ConvertCloudGUIDsToCloudPath` and `OpenDocumentFile`, and saved back with `SynchronizeWithCentral` or `SaveCloudModel`; the work item needs `adsk3LeggedToken`
+  - both, chosen per job by whether `params.json` has a `modelGuid`
+
+  Details are in `references/cloud-models.md`, based on the Revit Cloud Model integration page and the `aps-revit-rcw-parameters-exchange` sample.
+- **Never bundle `DesignAutomationBridge.dll`** (added 2026-12-02).
+
 ## Claude's calls (check these)
 
 - **In place by default.** The audit report says "converting in place; say if you want to keep the desktop version". The developer's confirmation of the audit covers this, so there's no extra question. A prompt that already says to keep the desktop version goes straight to `<Name>.DA`.

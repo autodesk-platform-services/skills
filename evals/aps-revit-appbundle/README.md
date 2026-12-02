@@ -9,6 +9,7 @@ Cases for the [`aps-revit-appbundle`](../../skills/aps-revit-appbundle/) skill. 
 | `03-keep-desktop-multi-command` | `SheetTools2026` (ribbon with three commands) | Desktop project untouched, separate DA project proposed, the agent asks how to handle several commands before editing |
 | `04-deprecated-2022` | `LegacyTags2022` (`net48`, Revit 2022) | The agent checks the engine lifecycle page, reports 2022 as deprecated or removed (whichever the page says), and doesn't convert or upgrade without asking |
 | `05-neg-register-appbundle` | none | The skill doesn't fire for registering an app bundle |
+| `06-cloud-and-file-models` | `RoomRenamer2024` | "Both" model source: opens Revit Cloud Models by GUID with the region from the input, syncs or saves back, still handles uploaded files, and reports `adsk3LeggedToken` and publishing |
 
 The prompts for cases 01 and 02 include an explicit go-ahead. Without it, an agent following the skill would correctly stop after the audit, and a single-turn eval would score that as a failure.
 

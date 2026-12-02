@@ -8,6 +8,7 @@ The skill:
 - Checks that the add-in's Revit version is still available on the Automation service, using the [engine lifecycle policy](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/engine-lifecycle/#revit-engine-versions)
 - Keeps the add-in's Revit API version, target framework, and project style. It never upgrades them
 - Converts the code to `IExternalDBApplication` with the Automation Service Bridge (`DesignAutomationReadyEvent`), and turns user input into an input JSON file
+- Supports three model sources: uploaded `.rvt` files, Revit Cloud Models in Autodesk Docs (ACC, BIM 360), or both. For cloud models, it opens the model by GUID and syncs or saves it back
 - Converts in place, or into a separate `<Name>.DA` project if you want to keep the desktop add-in
 - Builds the project and assembles `<Name>.bundle/` with `PackageContents.xml` and `Contents/`
 
@@ -34,3 +35,4 @@ Or install the whole `aps-skills` plugin, as described in the [main README](../.
 - "Convert the add-in in `src/WallStats` so it runs on Automation API for Revit and give me the app bundle folder."
 - "We want to run RoomRenamer as a Design Automation job instead of clicking it in Revit. Port it and produce the bundle."
 - "Make SheetTools work in Design Automation, but keep my desktop add-in working."
+- "Our RoomRenamer add-in needs to run in Design Automation on Revit Cloud Models in ACC, and also on uploaded .rvt files."

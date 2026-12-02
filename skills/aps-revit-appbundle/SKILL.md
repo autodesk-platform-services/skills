@@ -4,7 +4,8 @@ description: >
   Convert an existing desktop Revit C# add-in into an Automation API for Revit (formerly
   Design Automation for Revit, Forge) compatible add-in and lay it out as an app bundle folder.
   Use when porting IExternalCommand/IExternalApplication add-ins to IExternalDBApplication,
-  removing RevitAPIUI, adding the DesignAutomationBridge, or building PackageContents.xml for Revit.
+  removing RevitAPIUI, adding the DesignAutomationBridge, or building PackageContents.xml for Revit,
+  including add-ins that must open and sync Revit Cloud Models in Autodesk Docs (ACC, BIM 360).
   Not for registering app bundles, activities, or work items; not for AutoCAD (use acad-dotnet).
 metadata:
   products: "Revit, Design Automation"
@@ -27,6 +28,11 @@ It stops at the folder. Zipping, registering the app bundle, aliases, activities
 - **Entry point.** The add-in implements `IExternalDBApplication`. `OnStartup` subscribes to `DesignAutomationBridge.DesignAutomationReadyEvent`, and the handler does the work. `DesignAutomationData` provides `RevitApp`, `RevitDoc` (the input model, already open), and `FilePath`. The handler must set `e.Succeeded`, because the service uses it to report the result of the work item.
 - **Automation Service Bridge.** This is the `Autodesk.Forge.DesignAutomation.Revit` NuGet package (`DesignAutomationFramework` namespace). Its version year must match the add-in's Revit year.
 - **Working-directory sandbox.** The add-in may only read and write files in the current working directory and its children, and it has no network access. Inputs arrive as files (the model, usually `params.json`), and outputs are files the add-in writes there.
+- **Model source.** A job gets its model in one of two ways:
+  - **Uploaded file.** The work item downloads an `.rvt`, the engine opens it as `data.RevitDoc`, and results are saved as files.
+  - **Revit Cloud Model in Autodesk Docs.** Nothing is downloaded. The add-in opens the model by region, project GUID, and model GUID, then syncs or saves it back. This needs the user's three-legged token on the work item.
+
+  The add-in can support either source, or both. The developer chooses in the audit.
 - **Version lock.** Keep the add-in's Revit year, target framework, and project style exactly as they are. Developers ship the same add-in to desktop users and test it against one Revit version. Changing those is a migration, not a conversion, and isn't this skill's job.
 - **Engine lifecycle.** Each Revit year's engine is supported, deprecated (existing bundles still run, but new bundles can't reference it), or removed. This changes over time, so check it on every run. Never rely on memory or a copied table.
 - **Bundle anatomy.**
@@ -77,6 +83,7 @@ If the request already contains an explicit go-ahead (for example "go ahead with
 - the audit found blockers
 - the add-in has more than one command
 - an interaction has no obvious input mapping
+- the model source isn't stated and the request mentions Autodesk Docs, ACC, BIM 360, or cloud models
 
 Look for:
 
@@ -93,6 +100,10 @@ Look for:
 
 Map each user interaction to an input using `references/ui-to-inputs.md`. If there's more than one command, present the three options from that reference and let the developer choose.
 
+Settle the model source:
+- **Default:** uploaded files.
+- **Cloud mentioned:** if the developer mentions cloud models, Autodesk Docs, ACC, or BIM 360, or the add-in already works with cloud paths, present the three options from `references/cloud-models.md`: uploaded files, Revit Cloud Models, or both.
+
 ```markdown
 ## Audit: <Name> (Revit <year>, <target framework>, <SDK-style | old-style> project)
 
@@ -107,6 +118,9 @@ Engine: Autodesk.Revit+<year>: <supported | deprecated | removed> as of <date> (
 
 ### Commands
 <one command: its name> | <several: list them and ask the 3-option question>
+
+### Model source
+<uploaded file | Revit Cloud Model | both>. For cloud models, the work item needs `adsk3LeggedToken` (scope `code:all`)
 
 ### Files
 - Inputs: <model, params.json, other files>
@@ -178,7 +192,11 @@ public class WallStatsApp : IExternalDBApplication
 - **Move the logic.** Move the body of `Execute` into the logic method, then delete `Execute` and the `IExternalCommand` or `IExternalApplication` class. Ribbon setup code goes too.
 - **Replace UI access.** Replace `commandData.Application.ActiveUIDocument.Document` with `data.RevitDoc`. Replace every interaction with the inputs agreed in the audit, using `references/ui-to-inputs.md`.
 - **Fix file paths.** Change every output path to a file name in the working directory (`Path.Combine(Directory.GetCurrentDirectory(), "<name>")`).
-- **Saving the model.** If the add-in changes the model and the result should come back, save it with `doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true })`. Report `result.rvt` as an output. Read-only add-ins, such as exports and reports, don't save the model.
+- **Cloud models.** For a Revit Cloud Model source, or for both, follow `references/cloud-models.md`:
+  - **Opening:** open the model with `ConvertCloudGUIDsToCloudPath` and `OpenDocumentFile`, using the region from the input.
+  - **Saving:** sync when `doc.IsWorkshared`, otherwise call `SaveCloudModel()`.
+  - **Both sources:** switch on whether `params.json` has a `modelGuid`.
+- **Saving the model.** For uploaded files: if the add-in changes the model and the result should come back, save it with `doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true })`. Report `result.rvt` as an output. Read-only add-ins, such as exports and reports, don't save the model.
 - **Replace dialogs.** Replace `TaskDialog.Show` with `Console.WriteLine`. If the add-in relies on the user to resolve warnings, or has its own failure handling, read `references/failure-handling.md`.
 - **Keep the rest.** Keep transactions, element logic, and naming exactly as they were. The goal is the same behavior, minus the UI.
 
@@ -229,6 +247,7 @@ Then report back to the developer:
 - the engine id, written as **`Autodesk.Revit+<year>`**
 - an example `params.json`
 - the input and output file names that a future activity will need
+- for cloud models: that the work item needs `adsk3LeggedToken` and no `.rvt` arguments, where the project and model GUIDs come from, that syncing doesn't publish a new version (`PublishModel`), and the checked-out elements warning
 - anything that was dropped or flagged
 - whether the build was verified
 
@@ -247,12 +266,15 @@ Mention that they can test locally with Autodesk's [local debug tool](https://gi
 - **Writing to the desktop, `%TEMP%`, or `%APPDATA%`.** Writes outside the working directory fail. Use working-directory paths.
 - **Leaving `Execute` or the old command class behind.** Dead UI entry points keep `RevitAPIUI` in the build. Delete them.
 - **Forgetting `e.Succeeded`.** Without it, the work item reports failure even when the work succeeded. Set it explicitly, and set it to `false` on errors.
+- **Hardcoding `ModelPathUtils.CloudRegionUS`.** The official cloud model sample does this, so it breaks EMEA projects. Take the region from the input.
+- **Expecting `data.RevitDoc` to be the cloud model.** For cloud jobs nothing is downloaded. Open the model yourself, and don't `SaveAs("result.rvt")`. Sync or save it back instead.
 - **Upgrading to make the conversion easier.** Never change the Revit year or the target framework. If the engine for that year is gone, report it and stop.
 
 ## References
 
 - `references/revit-versions.md`: read in step 1, to detect the year, and in step 4, for the bridge package version and the project-file changes, including the .NET Framework 4.8 path.
 - `references/ui-to-inputs.md`: read in step 3 whenever the add-in collects user input or has more than one command.
+- `references/cloud-models.md`: read in step 3 when the developer mentions cloud models, Autodesk Docs, ACC, or BIM 360, and in step 5 when the source is Revit Cloud Models or both.
 - `references/failure-handling.md`: read in step 5 if the add-in shows `TaskDialog`s, relies on the user to resolve warnings, or has its own failure processor.
 - `assets/PackageContents.xml` and `assets/addin.xml`: templates for step 6 and step 8.
 - Portal docs (fetch them through `aps-docs-portal`):
