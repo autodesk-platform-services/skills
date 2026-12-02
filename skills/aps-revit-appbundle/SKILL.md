@@ -17,10 +17,242 @@ metadata:
 
 ## When to use this skill
 
+Use this skill when a developer has a working desktop Revit add-in in C# and wants it to run unattended on Automation API for Revit. The skill audits the solution, converts the add-in so it runs headless, builds it, and lays it out as a `<Name>.bundle/` folder.
+
+It stops at the folder. Zipping, registering the app bundle, aliases, activities, work items, and access tokens are out of scope. Point the developer to Tasks 2–8 of the [Revit tutorial](https://aps.autodesk.com/en/docs/design-automation/v3/tutorials/revit/about_this_tutorial/) for those steps.
+
 ## Key concepts
+
+- **Headless engine.** The service runs Revit with no UI. `RevitAPIUI`, `UIApplication`, `UIDocument`, `ActiveView`, `TaskDialog`, WPF, and WinForms are all unavailable. Code that touches them fails at run time, not at build time. That's why the audit comes first.
+- **Entry point.** The add-in implements `IExternalDBApplication`. `OnStartup` subscribes to `DesignAutomationBridge.DesignAutomationReadyEvent`, and the handler does the work. `DesignAutomationData` provides `RevitApp`, `RevitDoc` (the input model, already open), and `FilePath`. The handler must set `e.Succeeded`, because the service uses it to report the result of the work item.
+- **Automation Service Bridge.** This is the `Autodesk.Forge.DesignAutomation.Revit` NuGet package (`DesignAutomationFramework` namespace). Its version year must match the add-in's Revit year.
+- **Working-directory sandbox.** The add-in may only read and write files in the current working directory and its children, and it has no network access. Inputs arrive as files (the model, usually `params.json`), and outputs are files the add-in writes there.
+- **Version lock.** Keep the add-in's Revit year, target framework, and project style exactly as they are. Developers ship the same add-in to desktop users and test it against one Revit version. Changing those is a migration, not a conversion, and isn't this skill's job.
+- **Engine lifecycle.** Each Revit year's engine is supported, deprecated (existing bundles still run, but new bundles can't reference it), or removed. This changes over time, so check it on every run. Never rely on memory or a copied table.
+- **Bundle anatomy.**
+
+  ```
+  <Name>.bundle/
+    PackageContents.xml          # RuntimeRequirements Platform="Revit" SeriesMin/SeriesMax="R<year>", ComponentEntry -> ./Contents/<Name>.addin
+    Contents/
+      <Name>.addin               # Type="DBApplication", relative <Assembly>
+      <Name>.dll
+      DesignAutomationBridge.dll
+      <third-party dependencies>.dll
+  ```
 
 ## Workflow
 
+Copy this checklist into your task list and work through it in order:
+
+- [ ] 1. Locate and detect
+- [ ] 2. Check engine availability
+- [ ] 3. Audit and confirm with the developer
+- [ ] 4. Convert the project file
+- [ ] 5. Convert the code
+- [ ] 6. Update the `.addin`
+- [ ] 7. Build
+- [ ] 8. Assemble the bundle folder
+- [ ] 9. Verify and report
+
+### 1. Locate and detect
+
+- **Find the projects.** Locate the solution, the add-in project or projects, and the desktop `.addin` file. The project that owns the `.addin` file, or the class that implements `IExternalCommand` or `IExternalApplication`, becomes the bundle. Referenced class libraries go into `Contents/` with it.
+- **Detect the setup.** Work out the Revit year, the target framework, and the project style (SDK-style or old-style). See `references/revit-versions.md` for how to detect each.
+- **Several Revit years.** If more than one year is targeted, ask which ones to convert. Then make one bundle per year.
+
+### 2. Check engine availability
+
+Use the `aps-docs-portal` skill to read the Revit table on the [engine lifecycle page](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/engine-lifecycle/#revit-engine-versions). That page is part of a JavaScript app, so don't fetch the URL directly: `aps-docs-portal` reads the static copy. Compare today's date with the deprecation and removal dates for the add-in's year:
+
+- **Supported:** continue.
+- **Deprecated:** stop before editing anything. Explain that new app bundles can't reference this engine. Continue only if the developer says they're adding a version to an app bundle that already exists.
+- **Removed:** stop. The engine no longer exists. The add-in would first need to move to a newer Revit year, which this skill doesn't do.
+- **Not listed:** stop and say so. Don't guess.
+
+### 3. Audit and confirm
+
+Read the code before you change it, and report what you found using the template below. Then wait for the developer's go-ahead. The audit is where hidden UI dependencies show up. Finding them after the edits means the developer can't make an informed choice.
+
+Look for:
+
+- UI types (`Autodesk.Revit.UI`, `TaskDialog`, `UIDocument`, `Selection`, `ActiveView`, `PickObject`)
+- WPF and WinForms
+- file dialogs
+- absolute or user-profile paths
+- network calls (`HttpClient`, `WebClient`, sockets)
+- `Process.Start`
+- registry access
+- Navisworks export
+- Desktop Connector paths
+- dependencies that pull in UI frameworks or need an installer
+
+Map each user interaction to an input using `references/ui-to-inputs.md`. If there's more than one command, present the three options from that reference and let the developer choose.
+
+```markdown
+## Audit: <Name> (Revit <year>, <target framework>, <SDK-style | old-style> project)
+
+Engine: Autodesk.Revit+<year>: <supported | deprecated | removed> as of <date> (engine lifecycle page)
+
+### Blockers
+- <thing that can't run on the service, and why> (or "None")
+
+### User interaction → input
+| Desktop | Becomes | Field in params.json |
+| --- | --- | --- |
+
+### Commands
+<one command: its name> | <several: list them and ask the 3-option question>
+
+### Files
+- Inputs: <model, params.json, other files>
+- Outputs: <file names written to the working directory>
+
+### Dependencies
+- <dependency>: <bundle it | unsupported (UI) | native, unverified | needs installer: blocker>
+
+### Plan
+Converting **in place**. Say if you want to keep the desktop add-in, and I'll create a separate `<Name>.DA` project instead.
+```
+
+If the developer already said to keep the desktop version, write "Creating `<Name>.DA` next to the desktop project" in the plan instead.
+
+**Separate DA project.** Copy the add-in project to `<Name>.DA/` and add it to the solution. Convert only the copy. Shared libraries stay shared, but a library that contains UI code is flagged and only changed if the developer agrees, because other products may depend on it.
+
+### 4. Convert the project file
+
+Keep the target framework, Revit year, and project style. Then:
+
+- Add the bridge package for that year, in the project's existing package format, from `references/revit-versions.md`.
+- Remove `RevitAPIUI` and the WPF and WinForms references once no code needs them.
+- Keep `RevitAPI` at the same version, with `Private=False` or `ExcludeAssets="runtime"`, so it isn't copied into the bundle. The engine provides it.
+- In old-style projects, remove the `<Compile Include>` items for any files you delete.
+
+### 5. Convert the code
+
+Shape of the converted entry class:
+
+```csharp
+using Autodesk.Revit.ApplicationServices;
+using Autodesk.Revit.DB;
+using DesignAutomationFramework;
+
+[Autodesk.Revit.Attributes.Regeneration(Autodesk.Revit.Attributes.RegenerationOption.Manual)]
+[Autodesk.Revit.Attributes.Transaction(Autodesk.Revit.Attributes.TransactionMode.Manual)]
+public class WallStatsApp : IExternalDBApplication
+{
+    public ExternalDBApplicationResult OnStartup(ControlledApplication app)
+    {
+        DesignAutomationBridge.DesignAutomationReadyEvent += HandleDesignAutomationReadyEvent;
+        return ExternalDBApplicationResult.Succeeded;
+    }
+
+    public ExternalDBApplicationResult OnShutdown(ControlledApplication app) => ExternalDBApplicationResult.Succeeded;
+
+    public void HandleDesignAutomationReadyEvent(object sender, DesignAutomationReadyEventArgs e)
+    {
+        try
+        {
+            e.Succeeded = Run(e.DesignAutomationData);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.ToString());
+            e.Succeeded = false;
+        }
+    }
+
+    private static bool Run(DesignAutomationData data)
+    {
+        Document doc = data.RevitDoc ?? throw new InvalidOperationException("Could not open the input model.");
+        // ... the add-in's existing logic, taking inputs from params.json and writing outputs to the working directory
+        return true;
+    }
+}
+```
+
+- **Move the logic.** Move the body of `Execute` into the logic method, then delete `Execute` and the `IExternalCommand` or `IExternalApplication` class. Ribbon setup code goes too.
+- **Replace UI access.** Replace `commandData.Application.ActiveUIDocument.Document` with `data.RevitDoc`. Replace every interaction with the inputs agreed in the audit, using `references/ui-to-inputs.md`.
+- **Fix file paths.** Change every output path to a file name in the working directory (`Path.Combine(Directory.GetCurrentDirectory(), "<name>")`).
+- **Saving the model.** If the add-in changes the model and the result should come back, save it with `doc.SaveAs(ModelPathUtils.ConvertUserVisiblePathToModelPath("result.rvt"), new SaveAsOptions { OverwriteExistingFile = true })`. Report `result.rvt` as an output. Read-only add-ins, such as exports and reports, don't save the model.
+- **Replace dialogs.** Replace `TaskDialog.Show` with `Console.WriteLine`. If the add-in relies on the user to resolve warnings, or has its own failure handling, read `references/failure-handling.md`.
+- **Keep the rest.** Keep transactions, element logic, and naming exactly as they were. The goal is the same behavior, minus the UI.
+
+### 6. Update the `.addin`
+
+Build `Contents/<Name>.addin` from `assets/addin.xml`:
+
+- `Type="DBApplication"`
+- `<Assembly>.\<Name>.dll</Assembly>`, a path relative to the `.addin` file
+- `FullClassName` set to the `IExternalDBApplication` class
+- the original `AddInId` and `VendorId`
+
+For a separate DA project, leave the desktop `.addin` as it is.
+
+### 7. Build
+
+Build in Release mode (see the build commands in `references/revit-versions.md`). Fix compile errors caused by the conversion, and read the build output.
+
+If the build can't run, because there's no Revit API, no SDK, or the machine isn't Windows, stop here. Report the converted source as unverified and give the build command to run. Don't assemble a bundle from output that doesn't exist.
+
+### 8. Assemble the bundle folder
+
+Create `<Name>.bundle/` next to the project, or where the developer asked:
+
+- `PackageContents.xml` from `assets/PackageContents.xml`, with `SeriesMin` and `SeriesMax` both `R<year>`, and `ModuleName="./Contents/<Name>.addin"`
+- `Contents/` containing the `.addin`, the add-in DLL, its `.deps.json` (.NET 8+), `DesignAutomationBridge.dll`, and every third-party DLL from the build output
+- no `RevitAPI.dll`, `RevitAPIUI.dll`, `AdWindows.dll`, or other assemblies that Revit already provides
+
+Don't zip the folder.
+
+### 9. Verify and report
+
+Check the bundle against this list and fix anything that fails:
+
+- [ ] The folder name ends in `.bundle`, and `PackageContents.xml` is at its root
+- [ ] `Platform="Revit"`, with `SeriesMin` and `SeriesMax` equal to `R<year>` for the add-in's year
+- [ ] `ModuleName` points to an `.addin` file that exists under `./Contents/`
+- [ ] The `.addin` has `Type="DBApplication"`, a relative `<Assembly>` path, and a `FullClassName` that exists in the DLL
+- [ ] Contents includes `DesignAutomationBridge.dll` and doesn't include any Revit-provided DLLs
+- [ ] No source file still references `Autodesk.Revit.UI`, `System.Windows`, or `System.Windows.Forms`
+- [ ] No absolute or user-profile paths remain in the code
+- [ ] The project's target framework and Revit references are unchanged
+
+Then report back to the developer:
+
+- the bundle path
+- the engine id, written as **`Autodesk.Revit+<year>`**
+- an example `params.json`
+- the input and output file names that a future activity will need
+- anything that was dropped or flagged
+- whether the build was verified
+
+Mention that they can test locally with Autodesk's [local debug tool](https://github.com/autodesk-platform-services/aps-automation-csharp-revit.local.debug.tool) before uploading.
+
 ## Common pitfalls
 
+- **Following the tutorial's versions.** The official tutorial was written for Revit 2018–2024 and Visual Studio 2017/2019. Revit 2025–2026 add-ins are `net8.0-windows`, and 2027 add-ins are `net10.0-windows`. Use the add-in's own framework and the bridge version for its year.
+- **The wrong engine format.** The lifecycle table writes engines as `Autodesk.Revit.2024`, but the Design Automation API expects `Autodesk.Revit+2024`. Always report the `+` form.
+- **Leaving `Type="Command"` or `Type="Application"` in the `.addin`.** The engine doesn't load those. Use `DBApplication`.
+- **Keeping the desktop install path in `<Assembly>`.** `C:\ProgramData\Autodesk\Revit\Addins\...` doesn't exist on the service. Use a relative path.
+- **Copying `RevitAPI.dll` into `Contents/` with Copy Local.** This can cause version conflicts with the engine's own copy. Set `Private=False` or `ExcludeAssets="runtime"`.
+- **Missing dependency DLLs.** Anything the add-in loads at run time has to be in `Contents/`. Check the build output folder, not just the project's references.
+- **Leaving `ActiveView` or `ActiveUIDocument` usage.** These are `null` or unavailable on the service. Replace them with an input.
+- **Silently deleting dialogs.** The add-in still builds, but it no longer does what users expect. Every interaction becomes an input or is reported as dropped.
+- **Writing to the desktop, `%TEMP%`, or `%APPDATA%`.** Writes outside the working directory fail. Use working-directory paths.
+- **Leaving `Execute` or the old command class behind.** Dead UI entry points keep `RevitAPIUI` in the build. Delete them.
+- **Forgetting `e.Succeeded`.** Without it, the work item reports failure even when the work succeeded. Set it explicitly, and set it to `false` on errors.
+- **Upgrading to make the conversion easier.** Never change the Revit year or the target framework. If the engine for that year is gone, report it and stop.
+
 ## References
+
+- `references/revit-versions.md`: read in step 1, to detect the year, and in step 4, for the bridge package version and the project-file changes, including the .NET Framework 4.8 path.
+- `references/ui-to-inputs.md`: read in step 3 whenever the add-in collects user input or has more than one command.
+- `references/failure-handling.md`: read in step 5 if the add-in shows `TaskDialog`s, relies on the user to resolve warnings, or has its own failure processor.
+- `assets/PackageContents.xml` and `assets/addin.xml`: templates for step 6 and step 8.
+- Portal docs (fetch them through `aps-docs-portal`):
+  - [Task 1: convert a Revit add-in](https://aps.autodesk.com/en/docs/design-automation/v3/tutorials/revit/step1-convert-addin/)
+  - [Task 4: upload an app bundle](https://aps.autodesk.com/en/docs/design-automation/v3/tutorials/revit/step4-publish-appbundle/), which covers the bundle structure
+  - [Restrictions](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/restrictions/)
+  - [Handling Revit failures](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/revit_specific/handling-failures/)
+  - [Engine lifecycle](https://aps.autodesk.com/en/docs/design-automation/v3/developers_guide/engine-lifecycle/#revit-engine-versions)
