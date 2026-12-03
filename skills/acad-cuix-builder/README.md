@@ -6,19 +6,19 @@ Works in GitHub Copilot, Claude Code, Cursor, and any AI agent that can run a te
 
 ---
 
-## Install (one command)
+## Setup
+
+The skill needs `CuixBuilder.exe`. Download it with one command:
 
 ```powershell
 irm https://raw.githubusercontent.com/autodesk-platform-services/skills/main/skills/acad-cuix-builder/install.ps1 | iex
 ```
 
-Downloads `CuixBuilder.exe` (~200 KB) and installs the skill in one shot.
+This downloads `CuixBuilder.exe` (~200 KB) into `%USERPROFILE%\.cuixbuilder\`. You can also download it manually from [ADN-DevTech/acad-cuix-builder releases](https://github.com/ADN-DevTech/acad-cuix-builder/releases/latest).
 
 > **Requires .NET 10 runtime** — ships with AutoCAD 2027. No separate SDK install needed.
 
 Then in your agent: `/acad-cuix-builder`
-
-Alternatively, install just the skill with `npx skills add autodesk-platform-services/skills --global --skill acad-cuix-builder` and download `CuixBuilder.exe` separately from [ADN-DevTech/acad-cuix-builder releases](https://github.com/ADN-DevTech/acad-cuix-builder/releases/latest) into `%USERPROFILE%\.cuixbuilder\`.
 
 ---
 

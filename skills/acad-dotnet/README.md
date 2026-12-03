@@ -15,20 +15,7 @@ Scaffold and develop AutoCAD 2027 .NET plugins (AutoCAD, Civil 3D, Plant 3D) tar
 | `templates/acad/` | `dotnet new acad` template — AutoCAD plugin scaffold |
 | `templates/civil/` | `dotnet new civil` template — Civil 3D plugin scaffold |
 
-## Installation
-
-### Recommended (project-level)
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill acad-dotnet
-```
-
-### Manual (Claude Code)
-
-```bash
-git clone https://github.com/autodesk-platform-services/skills.git
-cp -r skills/acad-dotnet ~/.claude/skills/
-```
+## Setup
 
 ### Register dotnet templates (required for `dotnet new acad` / `dotnet new civil`)
 

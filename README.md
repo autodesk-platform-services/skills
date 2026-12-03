@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/7126310c-4ef6-4b21-9b29-a702dfc0a16d
 
 ## Installation
 
-Each skill is a folder inside [`skills/`](skills/) containing a `SKILL.md` file and optional supporting reference documents. You can install all of them at once as an agent plugin, pick individual skills with `npx skills`, or copy them manually.
+Each skill is a folder inside [`skills/`](skills/) containing a `SKILL.md` file and optional supporting reference documents. The skills are designed to work together, so install the whole collection: as an agent plugin, with `npx skills`, or by copying them manually.
 
 ### Agent plugin
 
@@ -83,19 +83,13 @@ To get the latest changes later, run `copilot plugin update aps-skills@aps-plugi
 
 Then run **Chat: Open Customizations** from the Command Palette, go to **Plugins** > **Browse Marketplace**, and install the `aps-skills` plugin.
 
-### Individual skills with `npx skills`
+### All skills with `npx skills`
 
-Use the [skills](https://www.npmjs.com/package/skills) utility to install and manage individual skills for most coding agents, either in the current project or globally:
+Use the [skills](https://www.npmjs.com/package/skills) utility to install all the skills for most coding agents, either in the current project or globally:
 
 ```bash
-# List the available skills
-npx skills add autodesk-platform-services/skills --list
-
-# Pick skills and agents interactively, and install them into the current project
-npx skills add autodesk-platform-services/skills
-
-# Install a single skill into the current project
-npx skills add autodesk-platform-services/skills --skill <skill-name>
+# Install all skills into the current project
+npx skills add autodesk-platform-services/skills --skill '*'
 
 # Install all skills globally (user-level)
 npx skills add autodesk-platform-services/skills --skill '*' --global
@@ -105,34 +99,63 @@ Add `--agent <agent>` (for example, `--agent claude-code`) to skip the agent sel
 
 ### Manual installation
 
-Clone this repository and copy the skill folders you want to wherever your agent looks for skills:
+Clone this repository and copy all the skill folders to wherever your agent looks for skills. Set `TARGET` to the folder for your agent: `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, or `~/.copilot/skills` for GitHub Copilot.
 
 ```bash
 git clone https://github.com/autodesk-platform-services/skills.git
 cd skills
 
-# Claude Code
-cp -r skills/<skill-name> ~/.claude/skills/
-
-# Codex
-cp -r skills/<skill-name> ~/.agents/skills/
-
-# GitHub Copilot
-cp -r skills/<skill-name> ~/.copilot/skills/
+TARGET=~/.claude/skills
+mkdir -p "$TARGET"
+for dir in skills/*/; do
+  [ -f "$dir/SKILL.md" ] && cp -r "$dir" "$TARGET/"
+done
 ```
 
-To make a skill available only in a specific project, copy it into the project's `.claude/skills/`, `.agents/skills/` or `.github/skills/` folder instead. Create the target folder first if it doesn't exist.
+The loop skips planned skills, which don't have a `SKILL.md` yet. To make the skills available only in a specific project, set `TARGET` to the project's `.claude/skills`, `.agents/skills` or `.github/skills` folder instead.
 
-## Available Skills
+## Available skills
+
+The APS skills are organized in two layers. Core skills are cross-cutting: they hold knowledge that many different workflows share, from authentication and API conventions to individual APS components like Data Management or the Viewer. Workflow skills are workflow- or outcome-driven, and combine core skills to build complete solutions. See [Skill structure](CONTRIBUTING.md#skill-structure) for details.
+
+Skills marked as planned are part of the structure, but their content isn't available yet.
+
+### Core skills
+
+| Skill | Description |
+| ----- | ----------- |
+| [`aps-reference`](skills/aps-reference/) | Locate authoritative APS sources: navigate the APS documentation portal, decode glossary terms and product renames, index TOC JSON trees, extract content from static HTML pages, build valid portal links, and find OpenAPI specs, samples, blog posts, and deprecation notices. |
+| [`aps-auth`](skills/aps-auth/) | Choose between 2-legged, 3-legged, PKCE, and SSA authentication, and get, cache, and refresh APS tokens with helpers for Node.js/TypeScript, Python, and .NET/C#. Also covers x-user-id to SSA migration, custom integration provisioning, Viewer tokens, and sign-in troubleshooting. |
+| [`aps-api-essentials`](skills/aps-api-essentials/) | Conventions shared by APS APIs: IDs and URNs, regions, rate limits, pagination, async jobs, GraphQL patterns, error triage, and SDKs. |
+| [`aps-app-management`](skills/aps-app-management/) | Developer hubs, API product enablement, billing and usage, passthrough billing, cost estimation, and client secret rotation without downtime. |
+| `aps-data-management` | Planned. Object storage (buckets, uploads, downloads) and the project hierarchy (hubs, projects, folders, items, versions). |
+| `aps-model-derivative` | Planned. Translation jobs, manifests, derivatives, metadata, and properties. |
+| `aps-viewer` | Planned. Viewer integration, performance, multi-model loading, events, markups, and embedding. |
+| `aps-automation` | Planned. Automation API activities, work items, and app bundles, including scaffolding and debugging. |
+| `aps-webhooks` | Planned. Event selection, delivery semantics, signature verification, and hook management. |
+| `aps-aec-data-model` | Planned. AEC Data Model specifics: activation, element groups, properties, and version changes. |
+| `aps-mfg-data-model` | Planned. Manufacturing Data Model specifics: Fusion hubs, designs, assemblies, and BOMs. |
+| `aps-data-exchange` | Planned. Creating data exchanges, token rules, incremental sync, and publishing views. |
+| `aps-forma` | Planned. Forma (ACC) and BIM 360 account admin and project modules: Issues, RFIs, Submittals, Cost, Model Coordination, and more. |
+
+### Workflow skills
+
+| Skill | Description |
+| ----- | ----------- |
+| [`aps-mcp-server`](skills/aps-mcp-server/) | Build and extend MCP (Model Context Protocol) servers that integrate with APS. Supports Node.js/TypeScript, .NET/C#, and Python. |
+| [`aps-migration`](skills/aps-migration/) | Migrate APS codebases to newer APIs, SDKs, and viewer versions. Includes a detailed APS Viewer v7→v8 playbook: audit for breaking changes, then port three.js overlays, SceneBuilder, custom materials, internals, and retired extensions to the Scene API and documented APIs. |
+| `aps-web-viewer-app` | Planned. End-to-end browser apps: sign-in, hub and file pickers, upload and view, and issues next to the model. |
+| `aps-model-data-extraction` | Planned. Choose a data source, export element data, compare versions, and produce change reports. |
+| `aps-cloud-batch-processing` | Planned. Run scripts and conversions over many models in the cloud, with per-file failure handling. |
+| `aps-sync-and-notifications` | Planned. Keep external databases in sync, schedule exports, and send notifications. |
+
+### Other Autodesk product skills
 
 | Skill | Description |
 | ----- | ----------- |
 | [`acad-arx-wizard`](skills/acad-arx-wizard/) | Scaffold ObjectARX C++ projects/classes for AutoCAD 2027 and Visual Studio 2026 using deterministic PowerShell generators (ARX/DBX/CRX, Jig, Reactors, Custom Object, MFC, .NET, COM, DynProp). |
 | [`acad-cuix-builder`](skills/acad-cuix-builder/) | Generate AutoCAD partial CUIX files from prompts. Describe your ribbon panels and LISP/command buttons conversationally and get a ready-to-CUILOAD `.cuix` with embedded BMP icons. |
 | [`acad-dotnet`](skills/acad-dotnet/) | Scaffold and develop AutoCAD 2027 .NET plugins (AutoCAD, Civil 3D, Plant 3D) targeting .NET 10 / x64. Covers csproj patterns, bundle packaging, desktop testing, and Design Automation deployment. |
-| [`aps-docs-portal`](skills/aps-docs-portal/) | Navigate the APS documentation portal — decode glossary terms, index TOC JSON trees, extract content from static HTML pages, and build valid portal links. |
-| [`aps-mcp-server-gen`](skills/aps-mcp-server-gen/) | Scaffold a custom MCP (Model Context Protocol) server that integrates with APS. Supports Node.js/TypeScript, .NET/C#, and Python. |
-| [`aps-viewer-v8-migration`](skills/aps-viewer-v8-migration/) | Migrate APS Viewer apps from v7 to v8 — audit for breaking changes, then port three.js overlays, SceneBuilder, custom materials, internals, and retired extensions to the Scene API and documented APIs. |
 | [`flow-ptr-app`](skills/flow-ptr-app/) | Guide for developing Flow Production Tracking (FPTR) / ShotGrid Toolkit apps following a spec-driven lifecycle — capture intent, write and validate a spec, plan, implement, verify, release, and maintain. |
 
 ## Contributing
