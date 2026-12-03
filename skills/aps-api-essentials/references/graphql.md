@@ -1,7 +1,7 @@
 # GraphQL patterns
 
 Read this when writing or debugging queries for the AEC Data Model, Manufacturing Data Model, or Data Exchange
-GraphQL APIs. Domain-specific types and fields are in each API's schema and in the domain skills. This file
+GraphQL APIs. API-specific types and fields are in each API's schema and in the core skill for that API. This file
 covers what they share.
 
 Don't guess field names. Get the schema from the API docs (find the source ID with `aps-reference`) or by
@@ -75,5 +75,5 @@ usage as Data In and Data Out volume, so returning less is both faster and cheap
 
 - Reproduce in the API's explorer or with curl using the exact variables.
 - Use the same token type the docs require. Some GraphQL APIs require a user token on every call, and some
-  accept an app token for part of the surface (see the domain skill).
+  accept an app token for part of the surface (see the core skill for that API).
 - If a field is missing, the schema may have changed. Re-fetch it before changing code.

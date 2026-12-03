@@ -18,7 +18,7 @@ metadata:
 # APS API essentials
 
 The conventions every APS API shares, and the first place to look when a call fails for a reason that isn't
-specific to one API. Per-API behavior lives in the domain skills.
+specific to one API. Per-API behavior lives in the core skill for each API.
 
 Numbers (rate limits, page sizes, scopes per endpoint) are in each API's docs and change. Use the
 `aps-reference` skill to read them, and don't copy them into code comments as facts.

@@ -1,6 +1,6 @@
 # Contributing
 
-The APS skills follow a fixed structure of foundational, domain, and workflow skills. Before you add content, read [Skill structure](#skill-structure) to find the skill that owns your topic. Most contributions extend an existing skill, or fill in a planned one, instead of adding a new skill.
+The APS skills follow a fixed structure of core and workflow skills. Before you add content, read [Skill structure](#skill-structure) to find the skill that owns your topic. Most contributions extend an existing skill, or fill in a planned one, instead of adding a new skill.
 
 ## Adding or filling in a skill
 
@@ -57,12 +57,12 @@ The APS skills help coding agents build new solutions, migrate existing codebase
 
 ### Design principles
 
-- **Three layers.** Foundational skills hold cross-domain knowledge. Domain skills cover one APS component each. Workflow skills are outcome-oriented and combine the other two layers.
+- **Two layers.** Core skills are cross-cutting: they own knowledge that different workflows share, whether it applies to every APS API (authentication, IDs, limits) or to one APS component (Data Management, Model Derivative, the Viewer). Workflow skills are workflow- or outcome-driven: they own the decisions and glue for one kind of solution, and combine core skills to deliver it. If a topic would be useful to more than one workflow, it belongs in a core skill.
 - **One owner per topic.** Each piece of guidance lives in exactly one skill. Other skills link to it instead of repeating it. For example, region handling and GraphQL query patterns live only in `aps-api-essentials`. Refer to another skill by name (for example, "use the `aps-reference` skill to find the docs page"), not by a relative path, because users can install skills individually.
 - **Durable knowledge only.** Skills hold best practices, decision guidance, and gotchas. Volatile details stay in authoritative sources and are referenced, not copied. These include endpoint lists, scopes per endpoint, rate limit values, page sizes, pricing, and deprecation mappings.
 - **Known gaps carry a date.** Capability gaps (for example, "the Issues API can't delete issues") stop agents from inventing endpoints, but they change over time. Record them in a "Known gaps" section with a last-verified date, and tell the agent to confirm against the OpenAPI spec or GraphQL schema before telling a user something is impossible.
 - **Progressive disclosure.** Large skills keep `SKILL.md` short and act as a router to per-topic files in `references/`, which the agent loads on demand. Deterministic operator tasks live in `scripts/`. For example, `aps-migration` keeps the general migration method in `SKILL.md` and the Viewer v7→v8 playbook in `references/viewer-v8.md`.
-- **No circular dependencies.** Workflow skills depend on domain and foundational skills. Domain skills depend on foundational skills and, where needed, on other domain skills. Nothing depends back up the chain.
+- **No circular dependencies.** Workflow skills depend on core skills. Core skills depend only on other core skills, and never on workflow skills.
 
 ### Known gaps format
 
@@ -76,9 +76,9 @@ Last verified: 2026-11-20. Confirm against the OpenAPI spec or GraphQL schema be
 
 ### Skill map
 
-All domain and workflow skills implicitly require `aps-reference`, `aps-auth`, and `aps-api-essentials`. The "Requires" column lists only additional dependencies.
+Every skill implicitly requires `aps-reference`, `aps-auth`, and `aps-api-essentials`, except for those three skills and `aps-app-management`, which list their dependencies explicitly. The "Requires" column lists only additional dependencies.
 
-#### Foundational skills
+#### Core skills
 
 | Skill | Requires | Owns |
 | ----- | -------- | ---- |
@@ -86,18 +86,13 @@ All domain and workflow skills implicitly require `aps-reference`, `aps-auth`, a
 | `aps-auth` | `aps-reference` | Choosing between 2-legged, 3-legged, PKCE, and SSA; scope selection; token lifecycle and refresh; 3-legged callback and PKCE errors; x-user-id impersonation and migration to SSA; custom integration provisioning; downscoped Viewer tokens |
 | `aps-api-essentials` | `aps-reference`, `aps-auth`, `aps-app-management` | URN encoding, ID formats, hub regions, rate limits and backoff, pagination, async and 202 patterns, polling versus webhooks, error payloads, batch "skipped" items, shared GraphQL patterns, error triage, SDK versus raw REST, shell quirks |
 | `aps-app-management` | `aps-reference`, `aps-auth` | Developer hubs, enabling API products, billable usage, passthrough billing, usage suspension, consumption and cost estimation, app registration, secret rotation |
-
-#### Domain skills
-
-| Skill | Requires | Owns |
-| ----- | -------- | ---- |
-| `aps-data-management` | Foundational only | Object storage (buckets, regions, signed S3 uploads and downloads) and the project hierarchy (hubs, projects, folders, items, versions, relationships, permissions) |
+| `aps-data-management` | Implicit only | Object storage (buckets, regions, signed S3 uploads and downloads) and the project hierarchy (hubs, projects, folders, items, versions, relationships, permissions) |
 | `aps-model-derivative` | `aps-data-management` | Translation jobs and manifests, linked and zipped inputs, IFC converters, thumbnails and 2D views, metadata and properties, `forceget`, translation errors, offline viewing |
 | `aps-viewer` | `aps-model-derivative` | Framework integration, performance, dbId mapping, multi-model loading, coordinate transforms, events, custom properties, markups, sheets and views, embedding constraints |
 | `aps-automation` | `aps-data-management` | Activities, work items, and app bundles; inputs and parameters; multiple product versions; CI/CD; debugging with reports; common failures; plugin and bundle scaffolding |
-| `aps-webhooks` | Foundational only | Choosing events, delivery semantics, signature verification, local development, hook management |
-| `aps-aec-data-model` | Foundational only | Hub activation and indexing, element groups, property discovery, type versus instance properties, version changes, Plant 3D data |
-| `aps-mfg-data-model` | Foundational only | Fusion hubs, projects, and designs; assembly structure and BOMs; component properties |
+| `aps-webhooks` | Implicit only | Choosing events, delivery semantics, signature verification, local development, hook management |
+| `aps-aec-data-model` | Implicit only | Hub activation and indexing, element groups, property discovery, type versus instance properties, version changes, Plant 3D data |
+| `aps-mfg-data-model` | Implicit only | Fusion hubs, projects, and designs; assembly structure and BOMs; component properties |
 | `aps-data-exchange` | `aps-data-management` | Creating data exchanges, REST versus GraphQL token rules, incremental sync, publishing views |
 | `aps-forma` | `aps-data-management` | Account and project admin (Forma versus BIM 360), members, Issues, RFIs, Submittals, Transmittals, Forms, Assets, Cost, Takeoff, Model Coordination, BuildingConnected, data exports, container IDs |
 
@@ -109,7 +104,7 @@ All domain and workflow skills implicitly require `aps-reference`, `aps-auth`, a
 | `aps-model-data-extraction` | `aps-aec-data-model`, `aps-model-derivative`, `aps-viewer`, `aps-data-management`, `aps-forma` | Choosing a data source and fallback order, exporting element data, comparing versions, recurring change reports |
 | `aps-cloud-batch-processing` | `aps-automation`, `aps-data-management`, `aps-webhooks` | Scripts over many models without desktop products, batch conversion, cloud health checks, per-file failures, completion tracking |
 | `aps-sync-and-notifications` | `aps-webhooks`, `aps-forma`, `aps-data-management` | Syncing external databases, scheduled exports to BI tools, notifications to Teams and email, polling where no events exist |
-| `aps-mcp-server` | Domain skills as needed for the tools being built | Building and extending MCP servers for APS: the server's APS identity, separating MCP client auth from APS auth, adding tools, client connection failures |
+| `aps-mcp-server` | Core skills as needed for the tools being built | Building and extending MCP servers for APS: the server's APS identity, separating MCP client auth from APS auth, adding tools, client connection failures |
 | `aps-migration` | `aps-viewer`, `aps-forma`, `aps-data-exchange` | The migration method (inventory, map through the official guide, verify, cut over) for Forge→APS, Authentication v2, x-user-id→SSA, Viewer v7→v8, BIM 360→Forma, BuildingConnected v2→v3, Forms API v1, Data Exchange lookup by file ID, developer hub migration, and SDK target changes. Mapping tables stay in the official guides. |
 
 #### Deferred skills

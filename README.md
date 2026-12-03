@@ -125,11 +125,11 @@ To make a skill available only in a specific project, copy it into the project's
 
 ## Available skills
 
-The APS skills are organized in three layers. Foundational skills hold knowledge shared across all APS APIs. Domain skills cover one APS component each. Workflow skills are outcome-oriented, and combine domain and foundational skills to build complete solutions. See [Skill structure](CONTRIBUTING.md#skill-structure) for details.
+The APS skills are organized in two layers. Core skills are cross-cutting: they hold knowledge that many different workflows share, from authentication and API conventions to individual APS components like Data Management or the Viewer. Workflow skills are workflow- or outcome-driven, and combine core skills to build complete solutions. See [Skill structure](CONTRIBUTING.md#skill-structure) for details.
 
 Skills marked as planned are part of the structure, but their content isn't available yet.
 
-### Foundational skills
+### Core skills
 
 | Skill | Description |
 | ----- | ----------- |
@@ -137,11 +137,6 @@ Skills marked as planned are part of the structure, but their content isn't avai
 | [`aps-auth`](skills/aps-auth/) | Choose between 2-legged, 3-legged, PKCE, and SSA authentication, and get, cache, and refresh APS tokens with helpers for Node.js/TypeScript, Python, and .NET/C#. Also covers x-user-id to SSA migration, custom integration provisioning, Viewer tokens, and sign-in troubleshooting. |
 | [`aps-api-essentials`](skills/aps-api-essentials/) | Cross-API conventions: URNs and IDs, regions, rate limits, pagination, async patterns, GraphQL patterns, error triage, and SDKs. Includes operator scripts for tokens, bucket counts, translation status, webhooks, and derivative downloads. |
 | [`aps-app-management`](skills/aps-app-management/) | Developer hubs, API product enablement, billing and usage, passthrough billing, cost estimation, and client secret rotation without downtime. |
-
-### Domain skills
-
-| Skill | Description |
-| ----- | ----------- |
 | `aps-data-management` | Planned. Object storage (buckets, uploads, downloads) and the project hierarchy (hubs, projects, folders, items, versions). |
 | `aps-model-derivative` | Planned. Translation jobs, manifests, derivatives, metadata, and properties. |
 | `aps-viewer` | Planned. Viewer integration, performance, multi-model loading, events, markups, and embedding. |
