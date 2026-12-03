@@ -7,7 +7,7 @@ The APS skills follow a fixed structure of core and workflow skills. Before you 
 Each skill is a folder under `skills/` with:
 
 - A `SKILL.md` file containing the full agent instructions (with YAML frontmatter for `name`, `description`, and `metadata`, including the [gallery tags](#gallery-tags))
-- A `README.md` file for humans describing what the skill does, its requirements, recommended installation command (e.g., `npx skills add autodesk-platform-services/skills --project --skill <skill-name>`), any additional setup steps, and example usage
+- A `README.md` file for humans describing what the skill does, its requirements, any additional setup steps, and example usage. Don't describe how to install the skill: all skills are installed together, as explained in the [main README](README.md#installation)
 - A `references/` subfolder with any supporting documentation the agent needs to read during execution
 - A `scripts/` subfolder for any reusable helper scripts the agent should run
 - An `assets/` subfolder for output templates and other static resources
@@ -17,7 +17,7 @@ Planned skills already have a placeholder folder that holds only a `.gitkeep` fi
 > [!IMPORTANT]
 > Prefix the skill name (for example, with `aps-`) to avoid name clashes with other skills. Don't add an APS skill that isn't in the [skill map](#skill-map) without discussing it in an issue first.
 
-Then update the skill's row in the "Available skills" tables of the main [README.md](README.md): remove "Planned.", link the skill name to its folder (``[`aps-example`](skills/aps-example/)``), and keep the description short. Keep all other skill-specific information (requirements, installation, usage) in the skill's own `README.md`. The main README should only contain general information about the repository.
+Then update the skill's row in the "Available skills" tables of the main [README.md](README.md): remove "Planned.", link the skill name to its folder (``[`aps-example`](skills/aps-example/)``), and keep the description short. Keep all other skill-specific information (requirements, setup, usage) in the skill's own `README.md`. The main README should only contain general information about the repository, including how to install the skills.
 
 There's no separate registration step for the plugin. The repository is a single [Agent Plugin](https://agent-plugins.org) called `aps-skills`, defined by [`plugin.json`](plugin.json) and listed in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) (used by both Claude Code and GitHub Copilot). Every folder under `skills/` that contains a `SKILL.md` is bundled automatically.
 

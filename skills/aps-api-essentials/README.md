@@ -8,14 +8,6 @@ Cross-API conventions for [Autodesk Platform Services](https://aps.autodesk.com)
 - An APS app with a client ID and secret for the scripts that call the API
 - Recommended: the [`aps-reference`](../aps-reference/), [`aps-auth`](../aps-auth/), and [`aps-app-management`](../aps-app-management/) skills
 
-## Installation
-
-Recommended (project-level):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill aps-api-essentials
-```
-
 ## Scripts
 
 Set `APS_CLIENT_ID` and `APS_CLIENT_SECRET` (or `APS_TOKEN`), then run, for example:

@@ -8,14 +8,6 @@ Manage [Autodesk Platform Services](https://aps.autodesk.com) applications and t
 - For usage and secret rotation calls: a user token with `application:client:read`, or a 2-legged token with `application:client:rotate_secret`
 - Recommended: the [`aps-reference`](../aps-reference/) and [`aps-auth`](../aps-auth/) skills. This skill uses them to look up current pricing and docs, and to get tokens.
 
-## Installation
-
-Recommended (project-level):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill aps-app-management
-```
-
 ## Usage
 
 Ask your agent, for example:

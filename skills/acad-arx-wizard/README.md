@@ -38,7 +38,7 @@ Script-assisted (this skill)
 
 Additional benefits:
 - **Deterministic** — same inputs always produce identical output; complex `[!if/!else/!endif]` nesting is evaluated by the PowerShell engine, not by AI inference
-- **Offline capable** — once the skill is installed, scripts run standalone with no AI needed
+- **Offline capable** — scripts run standalone with no AI needed
 - **CI/CD friendly** — call `New-ArxApp.ps1` directly from build pipelines
 - **Auditable** — developers can read, modify, and version-control the scaffolding logic
 
@@ -59,30 +59,7 @@ Additional benefits:
 
 ---
 
-## Installation
-
-### Install from the APS skills repository (recommended: user-level)
-
-Requires [Node.js v16.7+](https://nodejs.org/). Run from your project folder:
-
-```bash
-npx skills add autodesk-platform-services/skills --global --skill acad-arx-wizard
-```
-
-Project-level alternative (for repo-specific sharing/commit):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill acad-arx-wizard
-```
-
-Manual option (example for Claude Code):
-
-```bash
-git clone https://github.com/autodesk-platform-services/skills.git
-cp -r skills/acad-arx-wizard ~/.claude/skills/
-```
-
-> Behind a corporate VPN or proxy? Add `--registry=https://registry.npmjs.org/`
+## Setup
 
 ### PowerShell execution policy (first-time Windows setup)
 
@@ -152,7 +129,6 @@ powershell.exe -ExecutionPolicy Bypass -NoProfile -File "%USERPROFILE%\.copilot\
 ## Requirements
 
 - Windows 10/11 (ObjectARX is Windows-only)
-- Node.js v16.7+ (for `npx` install only — not needed to run scripts)
 - Windows PowerShell 5.1 (built-in — no install) *or* PowerShell 7+ (optional)
 - Visual Studio 2026 with C++ Desktop workload
 - AutoCAD 2027 / ObjectARX 2027 SDK

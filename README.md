@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/7126310c-4ef6-4b21-9b29-a702dfc0a16d
 
 ## Installation
 
-Each skill is a folder inside [`skills/`](skills/) containing a `SKILL.md` file and optional supporting reference documents. You can install all of them at once as an agent plugin, pick individual skills with `npx skills`, or copy them manually.
+Each skill is a folder inside [`skills/`](skills/) containing a `SKILL.md` file and optional supporting reference documents. The skills are designed to work together, so install the whole collection: as an agent plugin, with `npx skills`, or by copying them manually.
 
 ### Agent plugin
 
@@ -83,19 +83,13 @@ To get the latest changes later, run `copilot plugin update aps-skills@aps-plugi
 
 Then run **Chat: Open Customizations** from the Command Palette, go to **Plugins** > **Browse Marketplace**, and install the `aps-skills` plugin.
 
-### Individual skills with `npx skills`
+### All skills with `npx skills`
 
-Use the [skills](https://www.npmjs.com/package/skills) utility to install and manage individual skills for most coding agents, either in the current project or globally:
+Use the [skills](https://www.npmjs.com/package/skills) utility to install all the skills for most coding agents, either in the current project or globally:
 
 ```bash
-# List the available skills
-npx skills add autodesk-platform-services/skills --list
-
-# Pick skills and agents interactively, and install them into the current project
-npx skills add autodesk-platform-services/skills
-
-# Install a single skill into the current project
-npx skills add autodesk-platform-services/skills --skill <skill-name>
+# Install all skills into the current project
+npx skills add autodesk-platform-services/skills --skill '*'
 
 # Install all skills globally (user-level)
 npx skills add autodesk-platform-services/skills --skill '*' --global
@@ -105,23 +99,20 @@ Add `--agent <agent>` (for example, `--agent claude-code`) to skip the agent sel
 
 ### Manual installation
 
-Clone this repository and copy the skill folders you want to wherever your agent looks for skills:
+Clone this repository and copy all the skill folders to wherever your agent looks for skills. Set `TARGET` to the folder for your agent: `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, or `~/.copilot/skills` for GitHub Copilot.
 
 ```bash
 git clone https://github.com/autodesk-platform-services/skills.git
 cd skills
 
-# Claude Code
-cp -r skills/<skill-name> ~/.claude/skills/
-
-# Codex
-cp -r skills/<skill-name> ~/.agents/skills/
-
-# GitHub Copilot
-cp -r skills/<skill-name> ~/.copilot/skills/
+TARGET=~/.claude/skills
+mkdir -p "$TARGET"
+for dir in skills/*/; do
+  [ -f "$dir/SKILL.md" ] && cp -r "$dir" "$TARGET/"
+done
 ```
 
-To make a skill available only in a specific project, copy it into the project's `.claude/skills/`, `.agents/skills/` or `.github/skills/` folder instead. Create the target folder first if it doesn't exist.
+The loop skips planned skills, which don't have a `SKILL.md` yet. To make the skills available only in a specific project, set `TARGET` to the project's `.claude/skills`, `.agents/skills` or `.github/skills` folder instead.
 
 ## Available skills
 

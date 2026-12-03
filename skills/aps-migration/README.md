@@ -13,20 +13,6 @@ For other migrations (for example Forge â†’ APS, Authentication v2, x-user-id â†
 - Node.js 18+ (to run the Viewer v8 audit script)
 - Recommended: the [`aps-reference`](../aps-reference/) skill, which this skill uses to look up reference pages and migration guides
 
-## Installation
-
-From inside a Claude Code session:
-
-```
-/plugin install aps-skills --marketplace autodesk-platform-services/skills
-```
-
-Or with the [skills](https://www.npmjs.com/package/skills) utility (project-level):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill aps-migration
-```
-
 ## Usage
 
 Ask your agent, for example:

@@ -8,14 +8,6 @@ It also helps the agent find the other authoritative sources: OpenAPI specs, Gra
 
 - `curl`, `jq`, and `htmlq`
 
-## Installation
-
-Recommended (project-level):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill aps-reference
-```
-
 ## Usage
 
 Ask your agent, for example:

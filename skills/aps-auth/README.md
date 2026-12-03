@@ -8,14 +8,6 @@ Authenticate with [Autodesk Platform Services](https://aps.autodesk.com). The sk
 - For SSA: a service account and private key, provisioned to the hubs it needs
 - Recommended: the [`aps-reference`](../aps-reference/) skill, which this skill uses to look up scopes and endpoint details
 
-## Installation
-
-Recommended (project-level):
-
-```bash
-npx skills add autodesk-platform-services/skills --project --skill aps-auth
-```
-
 ## Usage
 
 Ask your agent, for example:
