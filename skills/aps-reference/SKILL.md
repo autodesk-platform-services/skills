@@ -124,7 +124,7 @@ Use the source table below to pick the TOC(s) to open. For example:
 | `ssa_v1` | Secure Service Account API |
 | `sustainability_v3` | Sustainability Data API |
 | `tandem_v1` | Tandem Data |
-| `team_admin_v1` | Team Admin API (Beta) |
+| `team_admin_v1` | Team Admin API |
 | `tokenflex_v1` | Token Flex Usage Data API |
 | `vaultdataapi_v2` | Vault Data API |
 | `viewer_v7` | Viewer |
