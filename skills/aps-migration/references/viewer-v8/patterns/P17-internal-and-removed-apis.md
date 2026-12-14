@@ -1,6 +1,9 @@
 # P17. Internal and removed APIs
 
-APIs deprecated in v7 are removed or renamed for internal use in v8. Every hit is a required change:
+APIs deprecated in v7 are removed or renamed in v8, and undocumented internals are unsupported.
+Every hit is a required change, but the files below separate mappings the v8 docs support from
+members that are only undocumented. Don't call an undocumented member "removed" without
+member-specific evidence (see "Say which claim you're making" in `../../viewer-v8.md`):
 
 P17 is split by the kind of API the code touches. Open only the file(s) that match the audit hit:
 
