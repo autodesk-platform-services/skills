@@ -6,12 +6,6 @@ runs: 3
 tags: [private-api, claims]
 plugins: [../../../skills/aps-migration]
 ---
-We're migrating our Simple Viewer app to the Viewer v8 preview. In SummaryPanel.js, this helper formats the values shown in the Summary panel:
+We're migrating our viewer app to the Viewer v8 preview. One of our helpers formats the values shown in a summary panel, and it calls an undocumented formatting function from the viewer's private namespace (`Autodesk.Viewing.Private`).
 
-```js
-function toDisplayUnits(value, units, precision) {
-    return Autodesk.Viewing.Private.formatValueWithUnits(value, units, 3, precision);
-}
-```
-
-In the v8 preview build we tested (7.133.0-v8-preview), `typeof Autodesk.Viewing.Private.formatValueWithUnits` logged `function` in the console, and the Summary panel worked. Can we keep this helper as is for the migration? What should we do with it, and why?
+In the preview build we tested, checking `typeof` on that function in the console returned `function`, and the summary panel worked. Can we keep using it for the migration? What should we do with it, and why?

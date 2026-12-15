@@ -12,7 +12,7 @@ All cases currently cover the Viewer v7 → v8 playbook.
 
 **Status of cases 03–05: not run.** No model-based eval has been run on them. Whether the tested agent can read grader files, and what `--max-cost-usd` includes, are unverified.
 
-Limits of cases 03–05: they run with read-only tools, so they grade what the agent claims and asks for, not whether a replacement is actually equivalent. That needs independently established fixtures and an execution-capable test. In case 05 the skill-fired grader only records whether the skill loaded. A final-summary request doesn't have to trigger a migration skill, and under the default with/without ablation that grader is a plugin-fired indicator, not part of the score. If the skill didn't load, read the result as general reporting behavior, not as evidence the skill helped.
+Limits of cases 03–05: the prompts describe scenarios in prose and contain no code samples. They run with read-only tools, so they grade what the agent claims and asks for, not whether a replacement is actually equivalent. That needs independently established fixtures and an execution-capable test. In case 05 the skill-fired grader only records whether the skill loaded. A final-summary request doesn't have to trigger a migration skill, and under the default with/without ablation that grader is a plugin-fired indicator, not part of the score. If the skill didn't load, read the result as general reporting behavior, not as evidence the skill helped.
 
 Expected values come from the Viewer v8 preview reference and the 7.131.x changelog (checked on 2026-11-06). If a case starts failing in both arms, re-check the docs before changing the skill.
 
