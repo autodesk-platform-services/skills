@@ -29,6 +29,17 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   signature is, look it up instead of guessing. `viewer.navigation` and `model.getInstances()` are
   used throughout the v8 guides but aren't listed on the `Viewer3D`/`Model` reference pages (the
   `Navigation` and `InstanceCollection3D` classes are); treat them as documented.
+- **Say which claim you're making.** "Removed", "renamed" (the old call is unsupported, but an
+  equivalent exists elsewhere), "undocumented or private", and "not checked" are different
+  statements. Back a removal or rename claim for a specific member with a v8 reference or
+  changelog entry that names that member. A pattern file, a namespace-wide assumption, or the
+  existence of a documented alternative isn't enough: an alternative alone doesn't show the old
+  member was renamed. A runtime check only
+  describes the build you inspected: a member that is present can still be unsupported, and a
+  member that is missing doesn't show it was removed in other versions. Guard the check so it
+  can't throw, for example `typeof globalThis.Autodesk?.Viewing?.Private?.formatValueWithUnits`.
+  If a private member works at runtime, that isn't permission to keep it: replace it with a documented API or
+  report the gap, and never drop its behavior silently.
 - **The v8 reference and changelog win.** When a blog post, a sample, or a v8 guide page disagrees
   with the v8 reference or the `v8:` entries in the v7 changelog (7.131.0 and later), follow the
   reference and the changelog.
@@ -38,8 +49,13 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   workaround to close a gap.
 - **Every v7-deprecated API is a required change.** `getInstanceTree`, the sync property methods,
   `viewer.overlays`/`viewer.layers`/`OverlayManager`, `viewer.impl.scene`/`sceneAfter`,
-  `viewer.prefs`, and `Autodesk.Viewing.Private.*` are removed or renamed for internal use in v8.
-  Existing calls break; treat them as errors, not warnings.
+  and `viewer.prefs` are removed or renamed in v8. Existing calls break; treat them as errors, not
+  warnings. `Autodesk.Viewing.Private` is different: `breaking-changes.md` (B10) names specific
+  members (`Prefs*`, `Preferences`, `PropDbLoader`, `PropertyDatabase`, `VIEW_TYPES`,
+  `FPS_TARGET_MODES`) as removed or renamed for internal use. For any other `Private.*` member, a
+  documented alternative doesn't show it was renamed. Treat it as undocumented and unsupported
+  unless the reference or changelog says otherwise for that member, which is a separate claim
+  from "removed".
 
 ## Workflow
 
@@ -163,10 +179,23 @@ Apply the patterns. Each pattern has its own file; read only the ones the audit 
 
 Port one file or feature at a time, so each step stays reviewable.
 
+**Replacing a helper: compare behavior, not just "no errors".** When you replace a removed or
+undocumented helper (a formatter, converter, or wrapper) with your own code, a clean console
+doesn't show the output is the same.
+
+- Read the helper's call sites and note the inputs they pass (values, units, options).
+- Compare representative outputs from the baseline (the v7 run, or output the user gives you)
+  with the new code, for the units, conversions, rounding or precision, and locale the app uses.
+  Check the converted number, not just the unit label.
+- If you can't obtain baseline output, ask for it or give a concrete check plan, and mark
+  equivalence unverified. Don't state expected outputs you haven't observed.
+- Explain every intentional difference, and list the cases you didn't test.
+
 ### 5–7. Verify and switch
 
-You can't see the browser, so ask the user to run the app, open the developer console, and paste
-warnings and errors back. Fix the issues, then repeat. After v7 works, switch the URLs:
+If you can't run the app in a browser yourself, ask the user to run it, open the developer
+console, and paste warnings and errors back. Fix the issues, then repeat. After v7 works, switch
+the URLs:
 
 ```html
 <script src="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D-v8.min.js"></script>
@@ -176,6 +205,30 @@ warnings and errors back. Fix the issues, then repeat. After v7 works, switch th
 When v8 reaches general availability, it moves to `/viewers/8.*/viewer3D.min.js` (the v8
 getting-started guide already shows that path); check the current URL with the `aps-reference`
 skill. Confirm the loaded version with `LMV_VIEWER_VERSION` in the console.
+
+### Verification report
+
+End the migration with a report that keeps these apart:
+
+- **Loaded Viewer version:** the value observed (`LMV_VIEWER_VERSION`) or supplied by the user.
+  Write "not captured" if you don't have one. An intended script URL isn't proof of the loaded
+  version; list it separately if useful.
+- **Agent-executed:** each check you ran (tests, HTTP requests, browser steps) and its result.
+- **User-confirmed:** checks the user said they ran, in their words.
+- **Untested or blocked:** behavior nobody checked, and why.
+
+Rules:
+
+- An HTTP 200 shows a file was served, not that the viewer initialized, loaded a model, or
+  rendered. Label it an HTTP check.
+- An empty console doesn't prove all functionality works.
+- Don't list user-confirmed checks as agent-executed.
+- A warning or problem that also appears on the v7 baseline isn't new to v8, but compare its
+  severity and behavior before dismissing it. Call something a migration regression when the
+  baseline behaves as expected and v8 shows demonstrated degradation: a failure, wrong output, or
+  worse behavior (for example slower, missing features, or changed values). Don't limit the term
+  to total failures. Limit conclusions to the baseline and v8 configurations you actually
+  compared.
 
 ## Gotchas
 
