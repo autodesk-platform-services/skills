@@ -31,12 +31,14 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   `Navigation` and `InstanceCollection3D` classes are); treat them as documented.
 - **Say which claim you're making.** "Removed", "renamed" (the old call is unsupported, but an
   equivalent exists elsewhere), "undocumented or private", and "not checked" are different
-  statements. Back a removal or rename claim for a specific member with the v8 reference or the
-  changelog, not with a pattern file or a namespace-wide assumption. A runtime check only
+  statements. Back a removal or rename claim for a specific member with a v8 reference or
+  changelog entry that names that member. A pattern file, a namespace-wide assumption, or the
+  existence of a documented alternative isn't enough: an alternative alone doesn't show the old
+  member was renamed. A runtime check only
   describes the build you inspected: a member that is present can still be unsupported, and a
   member that is missing doesn't show it was removed in other versions. Guard the check so it
-  can't throw, for example `typeof globalThis.Autodesk?.Viewing?.Private?.<name>`. If a private
-  member works at runtime, that isn't permission to keep it: replace it with a documented API or
+  can't throw, for example `typeof globalThis.Autodesk?.Viewing?.Private?.formatValueWithUnits`.
+  If a private member works at runtime, that isn't permission to keep it: replace it with a documented API or
   report the gap, and never drop its behavior silently.
 - **The v8 reference and changelog win.** When a blog post, a sample, or a v8 guide page disagrees
   with the v8 reference or the `v8:` entries in the v7 changelog (7.131.0 and later), follow the
@@ -48,9 +50,12 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
 - **Every v7-deprecated API is a required change.** `getInstanceTree`, the sync property methods,
   `viewer.overlays`/`viewer.layers`/`OverlayManager`, `viewer.impl.scene`/`sceneAfter`,
   and `viewer.prefs` are removed or renamed in v8. Existing calls break; treat them as errors, not
-  warnings. `Autodesk.Viewing.Private` is different: only the members that `breaking-changes.md`
-  (B10) and `P17c` map to documented replacements are documented as renamed. Other `Private.*`
-  members are undocumented and unsupported, which is a separate claim from "removed".
+  warnings. `Autodesk.Viewing.Private` is different: `breaking-changes.md` (B10) names specific
+  members (`Prefs*`, `Preferences`, `PropDbLoader`, `PropertyDatabase`, `VIEW_TYPES`,
+  `FPS_TARGET_MODES`) as removed or renamed for internal use. For any other `Private.*` member, a
+  documented alternative doesn't show it was renamed. Treat it as undocumented and unsupported
+  unless the reference or changelog says otherwise for that member, which is a separate claim
+  from "removed".
 
 ## Workflow
 
@@ -219,9 +224,11 @@ Rules:
 - An empty console doesn't prove all functionality works.
 - Don't list user-confirmed checks as agent-executed.
 - A warning or problem that also appears on the v7 baseline isn't new to v8, but compare its
-  severity and behavior before dismissing it. Call something a regression only when it works on
-  the baseline and fails on v8. Limit conclusions to the baseline and v8 configurations you
-  actually compared.
+  severity and behavior before dismissing it. Call something a migration regression when the
+  baseline behaves as expected and v8 shows demonstrated degradation: a failure, wrong output, or
+  worse behavior (for example slower, missing features, or changed values). Don't limit the term
+  to total failures. Limit conclusions to the baseline and v8 configurations you actually
+  compared.
 
 ## Gotchas
 

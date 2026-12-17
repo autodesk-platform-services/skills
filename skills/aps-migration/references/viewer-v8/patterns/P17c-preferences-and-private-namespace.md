@@ -16,9 +16,9 @@ Part of P17 (`P17-internal-and-removed-apis.md`). Every hit is a required change
 
 Other members of `Autodesk.Viewing.Private` aren't documented in v8 (the namespace has no reference
 page). Treat any remaining `av.Private.*` use as internal: map it to a documented member or report
-it. Report it as undocumented, not as removed, unless the v8 reference or changelog says so for
-that member. The rows above that have no documented replacement (`logger`, `analytics`, the
-helpers) are in the same position.
+it. Report it as undocumented, not as removed or renamed, unless the v8 reference or changelog
+says so for that member. A documented alternative alone doesn't show a rename. The rows above
+that have no documented replacement (`logger`, `analytics`, the helpers) are in the same position.
 
 Behavior changes with no rename (review the calling code, don't just search and replace):
 
