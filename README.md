@@ -157,6 +157,7 @@ Skills marked as planned are part of the structure, but their content isn't avai
 | [`acad-cuix-builder`](skills/acad-cuix-builder/) | Generate AutoCAD partial CUIX files from prompts. Describe your ribbon panels and LISP/command buttons conversationally and get a ready-to-CUILOAD `.cuix` with embedded BMP icons. |
 | [`acad-dotnet`](skills/acad-dotnet/) | Scaffold and develop AutoCAD 2027 .NET plugins (AutoCAD, Civil 3D, Plant 3D) targeting .NET 10 / x64. Covers csproj patterns, bundle packaging, desktop testing, and Design Automation deployment. |
 | [`flow-ptr-app`](skills/flow-ptr-app/) | Guide for developing Flow Production Tracking (FPTR) / ShotGrid Toolkit apps following a spec-driven lifecycle — capture intent, write and validate a spec, plan, implement, verify, release, and maintain. |
+| [`aps-aecdm-plant3d-forma`](skills/aps-aecdm-plant3d-forma/) | Discover Plant 3D P&ID and 3D data sets in Forma via AEC Data Model GraphQL, local .dcf schema, and production query patterns. |
 
 ## Contributing
 
