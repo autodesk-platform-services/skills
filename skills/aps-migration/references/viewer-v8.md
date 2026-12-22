@@ -29,17 +29,14 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   signature is, look it up instead of guessing. `viewer.navigation` and `model.getInstances()` are
   used throughout the v8 guides but aren't listed on the `Viewer3D`/`Model` reference pages (the
   `Navigation` and `InstanceCollection3D` classes are); treat them as documented.
-- **Say which claim you're making.** "Removed", "renamed" (the old call is unsupported, but an
-  equivalent exists elsewhere), "undocumented or private", and "not checked" are different
-  statements. Back a removal or rename claim for a specific member with a v8 reference or
-  changelog entry that names that member. A pattern file, a namespace-wide assumption, or the
-  existence of a documented alternative isn't enough: an alternative alone doesn't show the old
-  member was renamed. A runtime check only
-  describes the build you inspected: a member that is present can still be unsupported, and a
-  member that is missing doesn't show it was removed in other versions. Guard the check so it
-  can't throw, for example `typeof globalThis.Autodesk?.Viewing?.Private?.formatValueWithUnits`.
-  If a private member works at runtime, that isn't permission to keep it: replace it with a documented API or
-  report the gap, and never drop its behavior silently.
+- **Move off `Autodesk.Viewing.Private`, whatever the member.** Flag every use, including aliases
+  and destructuring, and tell the user it's unsupported. Use the documented replacement if there is
+  one, otherwise the app's own code without viewer internals, otherwise report a gap. Don't keep
+  the call, hide it behind a guard or fallback, or swap it for another internal such as
+  `viewer.impl`. A member that still works in the current build is no exception.
+- **Don't call an API "removed" or "renamed" without evidence.** Cite the v8 reference or a
+  changelog entry that names the member. Otherwise say "undocumented" or "not checked". A runtime
+  check only describes the build you inspected.
 - **The v8 reference and changelog win.** When a blog post, a sample, or a v8 guide page disagrees
   with the v8 reference or the `v8:` entries in the v7 changelog (7.131.0 and later), follow the
   reference and the changelog.
@@ -49,13 +46,9 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   workaround to close a gap.
 - **Every v7-deprecated API is a required change.** `getInstanceTree`, the sync property methods,
   `viewer.overlays`/`viewer.layers`/`OverlayManager`, `viewer.impl.scene`/`sceneAfter`,
-  and `viewer.prefs` are removed or renamed in v8. Existing calls break; treat them as errors, not
-  warnings. `Autodesk.Viewing.Private` is different: `breaking-changes.md` (B10) names specific
-  members (`Prefs*`, `Preferences`, `PropDbLoader`, `PropertyDatabase`, `VIEW_TYPES`,
-  `FPS_TARGET_MODES`) as removed or renamed for internal use. For any other `Private.*` member, a
-  documented alternative doesn't show it was renamed. Treat it as undocumented and unsupported
-  unless the reference or changelog says otherwise for that member, which is a separate claim
-  from "removed".
+  `viewer.prefs`, and the `Autodesk.Viewing.Private` members listed in `breaking-changes.md` (B10)
+  are removed or renamed for internal use in v8. Existing calls break; treat them as errors, not
+  warnings.
 
 ## Workflow
 
