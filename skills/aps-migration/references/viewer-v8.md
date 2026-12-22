@@ -193,9 +193,10 @@ doesn't show the output is the same.
 
 ### 5–7. Verify and switch
 
-If you can't run the app in a browser yourself, ask the user to run it, open the developer
-console, and paste warnings and errors back. Fix the issues, then repeat. After v7 works, switch
-the URLs:
+If your environment lets you run the app in a browser (headless or otherwise), do so, check the
+console for errors, and say what you ran. If you can't, ask the user to run it, open the
+developer console, and paste warnings and errors back. Fix the issues, then repeat. After v7
+works, switch the URLs:
 
 ```html
 <script src="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D-v8.min.js"></script>
@@ -215,6 +216,9 @@ End the migration with a report that keeps these apart:
   version; list it separately if useful.
 - **Agent-executed:** each check you ran (tests, HTTP requests, browser steps) and its result.
 - **User-confirmed:** checks the user said they ran, in their words.
+- **Needs user verification:** custom or app-specific code you changed that loading the app and
+  checking the console can't exercise. For each, name the code and tell the user what to do to
+  test it (for example, which screen to open and which action to take).
 - **Untested or blocked:** behavior nobody checked, and why.
 
 Rules:
