@@ -1,6 +1,7 @@
 # P17. Internal and removed APIs
 
-APIs deprecated in v7 are removed or renamed for internal use in v8. Every hit is a required change:
+APIs deprecated in v7 are removed or renamed for internal use in v8, and undocumented internals are
+unsupported even where they still work. Every hit is a required change.
 
 P17 is split by the kind of API the code touches. Open only the file(s) that match the audit hit:
 

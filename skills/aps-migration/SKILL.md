@@ -37,6 +37,11 @@ Every migration follows the same four steps:
    Present the plan (usages, replacements, gaps) to the user and wait for confirmation.
 3. **Verify.** Port one file or feature at a time, and verify each step: run the tests, or ask the
    user to run the app and paste the console output.
+   Report what you ran, what the user confirmed, what only the user can verify, and what is
+   untested.
+   When you replace a helper with your own code, compare representative outputs against the
+   baseline for what matters (for example units, conversions, rounding, locale). If you can't get
+   baseline output, ask for it and mark equivalence unverified.
 4. **Cut over.** Switch the endpoint, SDK version, or script URL in one place, verify again, then
    remove leftovers (feature flags, compatibility shims).
 

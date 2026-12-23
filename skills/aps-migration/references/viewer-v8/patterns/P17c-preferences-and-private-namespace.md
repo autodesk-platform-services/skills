@@ -11,10 +11,10 @@ Part of P17 (`P17-internal-and-removed-apis.md`). Every hit is a required change
 | `av.Private.VIEW_TYPES`, `av.Private.FPS_TARGET_MODES` | `av.VIEW_TYPES`, `av.FPS_TARGET_MODES` |
 | `new Autodesk.Viewing.Private.GuiViewer3D(...)` | `new Autodesk.Viewing.GuiViewer3D(...)` (documented). Common in older samples. |
 | `Private.logger`, `Private.analytics` | Drop. Not documented; use `console` or the app's own logging. |
-| `Private.OptionSlider`, `Private.OptionDropDown`, `Private.formatValueWithUnits` | Not documented. Build the control with the documented `UI` classes or plain DOM; format units with `model.getDisplayUnit()` and your own formatter. Report it if the user needs the helper itself. |
+| Any other `Private.*` member (for example `OptionSlider`, `OptionDropDown`, `formatValueWithUnits`) | Not documented. Replace it with a documented API or the app's own code: the documented `UI` classes or plain DOM for controls, your own formatter for units (`model.getDisplayUnit()` returns only the unit). Compare the output with the old helper's (`viewer-v8.md`, step 4). If nothing fits, report a gap. |
 
-Other members of `Autodesk.Viewing.Private` aren't documented in v8 (the namespace has no reference
-page). Treat any remaining `av.Private.*` use as internal: map it to a documented member or report it.
+The `Private` namespace has no v8 reference page, so the last row applies to members this table
+doesn't name, even if they still work in a given build. Call them undocumented, not removed.
 
 Behavior changes with no rename (review the calling code, don't just search and replace):
 

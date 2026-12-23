@@ -29,6 +29,14 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   signature is, look it up instead of guessing. `viewer.navigation` and `model.getInstances()` are
   used throughout the v8 guides but aren't listed on the `Viewer3D`/`Model` reference pages (the
   `Navigation` and `InstanceCollection3D` classes are); treat them as documented.
+- **Move off `Autodesk.Viewing.Private`, whatever the member.** Flag every use, including aliases
+  and destructuring, and tell the user it's unsupported. Use the documented replacement if there is
+  one, otherwise the app's own code without viewer internals, otherwise report a gap. Don't keep
+  the call, hide it behind a guard or fallback, or swap it for another internal such as
+  `viewer.impl`. A member that still works in the current build is no exception.
+- **Don't call an API "removed" or "renamed" without evidence.** Cite the v8 reference or a
+  changelog entry that names the member. Otherwise say "undocumented" or "not checked". A runtime
+  check only describes the build you inspected.
 - **The v8 reference and changelog win.** When a blog post, a sample, or a v8 guide page disagrees
   with the v8 reference or the `v8:` entries in the v7 changelog (7.131.0 and later), follow the
   reference and the changelog.
@@ -38,8 +46,9 @@ Conventions in this file and the `viewer-v8/` references: `av = Autodesk.Viewing
   workaround to close a gap.
 - **Every v7-deprecated API is a required change.** `getInstanceTree`, the sync property methods,
   `viewer.overlays`/`viewer.layers`/`OverlayManager`, `viewer.impl.scene`/`sceneAfter`,
-  `viewer.prefs`, and `Autodesk.Viewing.Private.*` are removed or renamed for internal use in v8.
-  Existing calls break; treat them as errors, not warnings.
+  `viewer.prefs`, and the `Autodesk.Viewing.Private` members listed in `breaking-changes.md` (B10)
+  are removed or renamed for internal use in v8. Existing calls break; treat them as errors, not
+  warnings.
 
 ## Workflow
 
@@ -163,10 +172,24 @@ Apply the patterns. Each pattern has its own file; read only the ones the audit 
 
 Port one file or feature at a time, so each step stays reviewable.
 
+**Replacing a helper: compare behavior, not just "no errors".** When you replace a removed or
+undocumented helper (a formatter, converter, or wrapper) with your own code, a clean console
+doesn't show the output is the same.
+
+- Read the helper's call sites and note the inputs they pass (values, units, options).
+- Compare representative outputs from the baseline (the v7 run, or output the user gives you)
+  with the new code, for the units, conversions, rounding or precision, and locale the app uses.
+  Check the converted number, not just the unit label.
+- If you can't obtain baseline output, ask for it or give a concrete check plan, and mark
+  equivalence unverified. Don't state expected outputs you haven't observed.
+- Explain every intentional difference, and list the cases you didn't test.
+
 ### 5–7. Verify and switch
 
-You can't see the browser, so ask the user to run the app, open the developer console, and paste
-warnings and errors back. Fix the issues, then repeat. After v7 works, switch the URLs:
+If your environment lets you run the app in a browser (headless or otherwise), do so, check the
+console for errors, and say what you ran. If you can't, ask the user to run it, open the
+developer console, and paste warnings and errors back. Fix the issues, then repeat. After v7
+works, switch the URLs:
 
 ```html
 <script src="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D-v8.min.js"></script>
@@ -176,6 +199,33 @@ warnings and errors back. Fix the issues, then repeat. After v7 works, switch th
 When v8 reaches general availability, it moves to `/viewers/8.*/viewer3D.min.js` (the v8
 getting-started guide already shows that path); check the current URL with the `aps-reference`
 skill. Confirm the loaded version with `LMV_VIEWER_VERSION` in the console.
+
+### Verification report
+
+End the migration with a report that keeps these apart:
+
+- **Loaded Viewer version:** the value observed (`LMV_VIEWER_VERSION`) or supplied by the user.
+  Write "not captured" if you don't have one. An intended script URL isn't proof of the loaded
+  version; list it separately if useful.
+- **Agent-executed:** each check you ran (tests, HTTP requests, browser steps) and its result.
+- **User-confirmed:** checks the user said they ran, in their words.
+- **Needs user verification:** custom or app-specific code you changed that loading the app and
+  checking the console can't exercise. For each, name the code and tell the user what to do to
+  test it (for example, which screen to open and which action to take).
+- **Untested or blocked:** behavior nobody checked, and why.
+
+Rules:
+
+- An HTTP 200 shows a file was served, not that the viewer initialized, loaded a model, or
+  rendered. Label it an HTTP check.
+- An empty console doesn't prove all functionality works.
+- Don't list user-confirmed checks as agent-executed.
+- A warning or problem that also appears on the v7 baseline isn't new to v8, but compare its
+  severity and behavior before dismissing it. Call something a migration regression when the
+  baseline behaves as expected and v8 shows demonstrated degradation: a failure, wrong output, or
+  worse behavior (for example slower, missing features, or changed values). Don't limit the term
+  to total failures. Limit conclusions to the baseline and v8 configurations you actually
+  compared.
 
 ## Gotchas
 
